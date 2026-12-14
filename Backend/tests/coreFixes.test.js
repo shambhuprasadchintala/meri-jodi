@@ -18,10 +18,15 @@ const { Profile } = await import("../src/models/Profile.js")
 const { User } = await import("../src/models/User.js")
 const { PartnerPreference } = await import("../src/models/PartnerPreference.js")
 const { Block } = await import("../src/models/Block.js")
+const { ProfileView } = await import("../src/models/ProfileView.js")
+const { Shortlist } = await import("../src/models/Shortlist.js")
 const { redisClient } = await import("../src/config/redis.js")
 const { default: interestService } = await import("../src/services/interest.service.js")
 const { default: matchingService } = await import("../src/services/matching.service.js")
 const { default: profileService } = await import("../src/services/profile.service.js")
+const { default: shortlistService } = await import("../src/services/shortlist.service.js")
+const { default: photoService } = await import("../src/services/photo.service.js")
+const { config } = await import("../src/config/config.js")
 const { generateToken, verifyRefreshToken } = await import("../src/config/generateToken.js")
 
 test("CORS preflight includes PATCH method and production origin", async () => {
@@ -310,6 +315,87 @@ test("ProfileService.search strictly enforces opposite gender even with explicit
         Block.find = origBlockFind
         Profile.find = origProfileFind
         Profile.countDocuments = origProfileCount
+    }
+})
+
+test("ShortlistService and ProfileService.getWhoViewedMe mask hidden photos", async () => {
+    const profileId = new mongoose.Types.ObjectId().toString()
+    const userId = new mongoose.Types.ObjectId().toString()
+    const origShortlistFind = Shortlist.find
+    const origProfileFindOne = Profile.findOne
+    const origViewFind = ProfileView.find
+
+    Shortlist.find = () => ({
+        sort: () => ({
+            populate: () => ({
+                lean: async () => [
+                    {
+                        _id: "s1",
+                        shortlistedProfileId: {
+                            _id: "p2",
+                            name: "Hidden User",
+                            isPhotoHidden: true,
+                            photos: [{ url: "https://secret.img/a.jpg" }],
+                        },
+                    },
+                ],
+            }),
+        }),
+    })
+    Profile.findOne = async () => ({ _id: profileId, userId })
+    ProfileView.find = () => ({
+        sort: () => ({
+            limit: () => ({
+                populate: () => ({
+                    lean: async () => [
+                        {
+                            _id: "v1",
+                            viewerProfileId: {
+                                _id: "p3",
+                                name: "Viewer Hidden",
+                                isPhotoHidden: true,
+                                photos: [{ url: "https://secret.img/b.jpg" }],
+                            },
+                        },
+                    ],
+                }),
+            }),
+        }),
+    })
+
+    try {
+        const shortlisted = await shortlistService.getShortlisted(profileId)
+        assert.deepEqual(shortlisted[0].shortlistedProfileId.photos, [])
+
+        const viewed = await profileService.getWhoViewedMe(userId)
+        assert.deepEqual(viewed[0].profile.photos, [])
+    } finally {
+        Shortlist.find = origShortlistFind
+        Profile.findOne = origProfileFindOne
+        ProfileView.find = origViewFind
+    }
+})
+
+test("PhotoService.upload handles empty files and missing Cloudinary config cleanly", async () => {
+    const userId = new mongoose.Types.ObjectId().toString()
+    const origProfileFindOne = Profile.findOne
+    const origCloudName = config.cloudinary.cloudName
+    Profile.findOne = async () => ({ _id: "p1", userId, photos: [] })
+
+    try {
+        await assert.rejects(
+            () => photoService.upload(userId, { buffer: Buffer.alloc(0) }),
+            (err) => err.statusCode === 400
+        )
+
+        config.cloudinary.cloudName = ""
+        await assert.rejects(
+            () => photoService.upload(userId, { buffer: Buffer.from("fake-image-bytes") }),
+            (err) => err.statusCode === 503 && err.expose === true
+        )
+    } finally {
+        Profile.findOne = origProfileFindOne
+        config.cloudinary.cloudName = origCloudName
     }
 })
 

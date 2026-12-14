@@ -66,7 +66,7 @@ const VerifyEmailPage = () => {
     return (
         <div className="min-h-screen bg-[#FAF8F5] flex flex-col justify-center items-center px-4 py-12">
             <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-[#FFE4E8] p-8 sm:p-10 text-center">
-                <img src={logo} alt="MeriJodi" className="h-10 mx-auto mb-6" />
+                <img src={logo} alt="MeriJodi" className="h-10 w-auto object-contain mx-auto mb-6" />
 
                 {status === "verifying" && (
                     <div className="py-8">

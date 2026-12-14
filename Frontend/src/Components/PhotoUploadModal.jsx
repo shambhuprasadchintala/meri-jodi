@@ -43,8 +43,10 @@ export default function PhotoUploadModal({ isOpen, photos = [], isPhotoHidden = 
         const file = e.target.files?.[0]
         if (!file) return
 
-        if (!file.type.startsWith("image/")) {
-            setError("Please select an image file (JPG, PNG, WebP).")
+        const ext = file.name?.includes(".") ? file.name.split(".").pop().toLowerCase() : ""
+        const allowedExts = ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif"]
+        if (!file.type.startsWith("image/") && !allowedExts.includes(ext)) {
+            setError("Please select an image file (JPG, PNG, WebP, HEIC).")
             return
         }
         if (file.size > 5 * 1024 * 1024) {
@@ -68,9 +70,10 @@ export default function PhotoUploadModal({ isOpen, photos = [], isPhotoHidden = 
             setSelectedFile(null)
             setPreviewUrl("")
             setIsPrimary(false)
+            if (fileInputRef.current) fileInputRef.current.value = ""
             if (onPhotosUpdated) onPhotosUpdated(updatedProfile)
         } catch (err) {
-            setError(err.response?.data?.message || "Failed to upload photo.")
+            setError(err.response?.data?.message || err.message || "Failed to upload photo.")
         } finally {
             setLoading(false)
         }

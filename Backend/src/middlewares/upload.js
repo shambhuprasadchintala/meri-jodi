@@ -1,6 +1,6 @@
 import multer from "multer"
 
-const ALLOWED_FORMATS = ["jpg", "jpeg", "png", "webp", "gif"]
+const ALLOWED_FORMATS = ["jpg", "jpeg", "png", "webp", "gif", "heic", "heif", "avif"]
 const ALLOWED_MIME_TYPES = [
     "image/jpeg",
     "image/jpg",
@@ -8,6 +8,9 @@ const ALLOWED_MIME_TYPES = [
     "image/png",
     "image/webp",
     "image/gif",
+    "image/heic",
+    "image/heif",
+    "image/avif",
 ]
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 

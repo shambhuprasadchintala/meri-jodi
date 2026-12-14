@@ -83,6 +83,7 @@ export const castesByLanguage = {
     "CKP (Chandraseniya Kayastha Prabhu)",
     "Matang",
     "Vani",
+    "Padmashali",
   ],
   Gujarati: [
     "Patel (Leuva)",

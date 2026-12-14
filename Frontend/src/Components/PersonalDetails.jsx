@@ -468,10 +468,11 @@ export default function PersonalDetails({
         </div>
 
         {/* Company Name & Annual Income */}
-        <div className="grid md:grid-cols-2 gap-6 mb-7 items-end">
+        <div className="grid md:grid-cols-2 gap-6 mb-7 items-start">
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Company / Organization (Optional)
+            <label className="min-h-[20px] flex items-center text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5 whitespace-nowrap">
+              Company / Organization{" "}
+              <span className="font-normal text-gray-400 normal-case ml-1">(Optional)</span>
             </label>
             <input
               type="text"
@@ -486,7 +487,7 @@ export default function PersonalDetails({
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
+            <label className="min-h-[20px] flex items-center text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5 whitespace-nowrap">
               Annual Income
             </label>
             <input

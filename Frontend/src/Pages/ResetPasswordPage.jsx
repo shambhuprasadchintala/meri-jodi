@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useParams, useSearchParams, Link, useNavigate } from "react-router-dom"
 import { Lock, Eye, EyeOff, CheckCircle2, ArrowRight, KeyRound, ArrowLeft } from "lucide-react"
 import { resetPassword } from "../api/authApi"
+import logo from "../assets/logo2.png"
 
 export default function ResetPasswordPage() {
     const { token: routeToken } = useParams()
@@ -71,7 +72,7 @@ export default function ResetPasswordPage() {
         <div className="min-h-screen bg-[#FBF9F9] flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
             <div className="sm:mx-auto sm:w-full sm:max-w-md">
                 <Link to="/" className="flex justify-center mb-8">
-                    <h2 className="text-3xl font-bold text-[#640515] font-serif">MeriJodi</h2>
+                    <img src={logo} alt="MeriJodi" className="h-10 sm:h-11 w-auto object-contain" />
                 </Link>
 
                 <div className="bg-white py-8 px-5 sm:px-10 shadow-xl shadow-red-900/5 rounded-3xl border border-[#FFE4E8]">

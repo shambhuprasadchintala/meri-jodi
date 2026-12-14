@@ -183,8 +183,8 @@ export default function SentInterestsDashboard() {
                                 const fallback = defaultAvatar
                                 const isPhotoHidden = !!profile.isPhotoHidden
                                 const photo = isPhotoHidden ? fallback : (profile.photos?.[0]?.url || fallback)
-                                const occupation = profile.career?.occupation || "Professional"
-                                const location = profile.location?.city ? `${profile.location.city}, IN` : "India"
+                                const occupation = profile.career?.occupation || "Occupation not specified"
+                                const location = profile.location?.city || profile.location?.state || "Location not specified"
                                 const isAccepted = item.status === "accepted"
                                 const isPending = item.status === "pending"
                                 const isDeclined = item.status === "declined"
@@ -193,10 +193,6 @@ export default function SentInterestsDashboard() {
                                     profile.religion,
                                     ...(profile.hobbiesAndInterests || []),
                                 ].filter(Boolean).slice(0, 3)
-
-                                if (tags.length === 0) {
-                                    tags.push("Yoga", "Travel", "Classical Music")
-                                }
 
                                 const dateStr = new Date(item.createdAt || Date.now()).toLocaleDateString("en-US", {
                                     month: "short",
@@ -232,16 +228,18 @@ export default function SentInterestsDashboard() {
                                             </p>
 
                                             {/* Tags Row */}
-                                            <div className="flex flex-wrap gap-1.5 mt-3">
-                                                {tags.map((t, idx) => (
-                                                    <span
-                                                        key={idx}
-                                                        className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#FFF0F2] text-[#842029]"
-                                                    >
-                                                        {t}
-                                                    </span>
-                                                ))}
-                                            </div>
+                                            {tags.length > 0 && (
+                                                <div className="flex flex-wrap gap-1.5 mt-3">
+                                                    {tags.map((t, idx) => (
+                                                        <span
+                                                            key={idx}
+                                                            className="px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#FFF0F2] text-[#842029]"
+                                                        >
+                                                            {t}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
 
                                             {/* Status Row */}
                                             <div className="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between text-xs">
@@ -345,7 +343,7 @@ export default function SentInterestsDashboard() {
                                 QUICK ACTION
                             </span>
                             <p className="text-xs sm:text-sm font-semibold text-gray-800 mt-2 leading-snug">
-                                Update your profile to increase profile visibility by 25%
+                                Keep your biodata and photos up to date to receive better match recommendations.
                             </p>
                         </div>
                         <button

@@ -583,15 +583,25 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                     </div>
 
                     {/* Language, Religion & Caste - aligned horizontally */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-start">
                         <div>
-                            <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
+                            <label className="min-h-[20px] flex items-center text-xs font-bold text-gray-800 uppercase tracking-wider mb-1 whitespace-nowrap">
                                 Mother Tongue
                             </label>
                             <select
                                 name="motherTongue"
                                 value={formData.motherTongue || ""}
-                                onChange={handleChange}
+                                onChange={(e) => {
+                                    const nextLang = e.target.value
+                                    setFormData((prev) => ({ ...prev, motherTongue: nextLang }))
+                                    if (formData.caste && formData.caste !== "No Preference" && formData.caste !== "Other") {
+                                        const nextList = getCastesForLanguage(nextLang, false)
+                                        if (nextList.includes(formData.caste)) {
+                                            setCasteOtherMode(false)
+                                            setCustomCasteInput("")
+                                        }
+                                    }
+                                }}
                                 className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:border-[#842029] outline-none"
                             >
                                 <option value="">Any Language</option>
@@ -603,7 +613,7 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
+                            <label className="min-h-[20px] flex items-center text-xs font-bold text-gray-800 uppercase tracking-wider mb-1 whitespace-nowrap">
                                 Religion
                             </label>
                             <select
@@ -621,7 +631,7 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                             </select>
                         </div>
                         <div>
-                            <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
+                            <label className="min-h-[20px] flex items-center text-xs font-bold text-gray-800 uppercase tracking-wider mb-1 whitespace-nowrap">
                                 Caste / Sub-Caste
                             </label>
                             <select

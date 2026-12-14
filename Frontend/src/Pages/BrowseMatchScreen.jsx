@@ -35,14 +35,12 @@ const mapProfileToCard = (profile) => {
         gender: profile.gender,
         age: calculateAge(profile.dateOfBirth),
         match: typeof profile.compatibilityScore === "number" ? profile.compatibilityScore : null,
-        location: profile.location?.city || "India",
+        location: profile.location?.city || profile.location?.state || "",
         state: profile.location?.state || "",
-        education: profile.education?.highestDegree || "Graduate",
-        occupation: profile.career?.occupation || (profile.career?.companyName ? `Professional at ${profile.career.companyName}` : "Working Professional"),
+        education: profile.education?.highestDegree || "",
+        occupation: profile.career?.occupation || (profile.career?.companyName ? `Professional at ${profile.career.companyName}` : ""),
         tags,
-        quote: profile.aboutMe
-            ? profile.aboutMe.slice(0, 160)
-            : "Looking for a compatible, understanding life partner with shared values and family orientation.",
+        quote: profile.aboutMe ? profile.aboutMe.slice(0, 160) : "",
         isPhotoHidden: !!profile.isPhotoHidden,
         hasPhoto: !!(profile.photos && profile.photos.length > 0 && !profile.isPhotoHidden),
         createdAt: profile.createdAt ? new Date(profile.createdAt) : new Date(),
@@ -240,7 +238,7 @@ export default function BrowseMatchScreen() {
 
         // Sorting
         if (sortBy === "compatibility") {
-            list.sort((a, b) => b.match - a.match)
+            list.sort((a, b) => (b.match ?? -1) - (a.match ?? -1))
         } else if (sortBy === "recent") {
             list.sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0))
         } else if (sortBy === "age_asc") {

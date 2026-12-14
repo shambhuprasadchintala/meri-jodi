@@ -667,16 +667,21 @@ class ProfileService {
             .limit(limit)
             .populate({
                 path: "viewerProfileId",
-                select: "name dateOfBirth location career religion caste photos isVerified profileCompletionPct gender",
+                select: "name dateOfBirth location career religion caste photos isPhotoHidden isVerified profileCompletionPct gender",
                 populate: { path: "userId", select: "name" },
             })
+            .lean()
 
         return views
             .filter((v) => v.viewerProfileId)
             .map((v) => ({
                 _id: v._id,
                 viewedAt: v.lastViewedAt || v.updatedAt || v.createdAt,
-                profile: v.viewerProfileId,
+                profile: {
+                    ...v.viewerProfileId,
+                    isPhotoHidden: Boolean(v.viewerProfileId.isPhotoHidden),
+                    photos: v.viewerProfileId.isPhotoHidden ? [] : v.viewerProfileId.photos,
+                },
             }))
     }
 }

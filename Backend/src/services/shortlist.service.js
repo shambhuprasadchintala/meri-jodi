@@ -45,15 +45,24 @@ class ShortlistService {
             .sort({ createdAt: -1 })
             .populate({
                 path: "shortlistedProfileId",
-                select: "name gender location photos aboutMe dateOfBirth religion caste career education lifestyle heightCm isVerified",
+                select: "name gender location photos isPhotoHidden aboutMe dateOfBirth religion caste career education lifestyle heightCm isVerified",
                 populate: { path: "userId", select: "name avatar" },
             })
             .lean()
 
-        // Filter out records where target profile or user was deleted
-        return shortlists.filter(
-            (item) => item.shortlistedProfileId && (item.shortlistedProfileId.userId || item.shortlistedProfileId.name)
-        )
+        // Filter out records where target profile or user was deleted, and mask hidden photos
+        return shortlists
+            .filter(
+                (item) => item.shortlistedProfileId && (item.shortlistedProfileId.userId || item.shortlistedProfileId.name)
+            )
+            .map((item) => ({
+                ...item,
+                shortlistedProfileId: {
+                    ...item.shortlistedProfileId,
+                    isPhotoHidden: Boolean(item.shortlistedProfileId.isPhotoHidden),
+                    photos: item.shortlistedProfileId.isPhotoHidden ? [] : item.shortlistedProfileId.photos,
+                },
+            }))
     }
 
     /**

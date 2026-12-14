@@ -173,7 +173,7 @@ const SelectWithOtherField = ({
 
   return (
     <div>
-      <label className="block text-xs font-bold text-gray-700 mb-1.5">{label}</label>
+      <label className="min-h-[20px] flex items-center text-xs font-bold text-gray-700 mb-1.5 whitespace-nowrap">{label}</label>
       <select
         value={selectValue}
         onChange={(e) => {
@@ -309,6 +309,33 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
+
+    const hasAnyDobPart = Boolean(formData.day || formData.month || formData.year)
+    if (hasAnyDobPart && (!formData.day || !formData.month || !formData.year)) {
+      setError("Please complete Day, Month, and Year for your Date of Birth.")
+      setActiveSection("personal")
+      return
+    }
+    if (formData.day && formData.month && formData.year) {
+      const mIndex = MONTHS.indexOf(formData.month)
+      const dNum = Number(formData.day)
+      const yNum = Number(formData.year)
+      const testDate = new Date(yNum, mIndex, dNum)
+      if (
+        mIndex === -1 ||
+        Number.isNaN(dNum) ||
+        Number.isNaN(yNum) ||
+        yNum < 1940 ||
+        yNum > new Date().getFullYear() - 18 ||
+        testDate.getFullYear() !== yNum ||
+        testDate.getMonth() !== mIndex ||
+        testDate.getDate() !== dNum
+      ) {
+        setError("Please enter a valid Date of Birth (must be at least 18 years old).")
+        setActiveSection("personal")
+        return
+      }
+    }
 
     const bio = formData.aboutMe?.trim() || ""
     const bioEdited = dirtyTabs.has("about") || bio !== initialAboutRef.current.trim()
@@ -882,13 +909,23 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
           {/* 5. RELIGION & ASTROLOGY */}
           {activeSection === "religion" && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-start">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1.5">Mother Tongue</label>
+                  <label className="min-h-[20px] flex items-center text-xs font-bold text-gray-700 mb-1.5 whitespace-nowrap">Mother Tongue</label>
                   <select
                     name="motherTongue"
                     value={formData.motherTongue || ""}
-                    onChange={handleChange}
+                    onChange={(e) => {
+                      const nextLang = e.target.value
+                      updateFormField("motherTongue", nextLang, "religion")
+                      if (formData.caste && formData.caste !== "Other") {
+                        const nextList = getCastesForLanguage(nextLang, false)
+                        if (nextList.includes(formData.caste)) {
+                          setCasteOtherMode(false)
+                          setCustomCasteDraft("")
+                        }
+                      }
+                    }}
                     className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029] bg-white"
                   >
                     <option value="">Select Language</option>
@@ -899,7 +936,7 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1.5">Religion</label>
+                  <label className="min-h-[20px] flex items-center text-xs font-bold text-gray-700 mb-1.5 whitespace-nowrap">Religion</label>
                   <select
                     name="religion"
                     value={formData.religion || ""}

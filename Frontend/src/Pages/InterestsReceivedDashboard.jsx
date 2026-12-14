@@ -208,11 +208,9 @@ export default function InterestsReceivedDashboard() {
                                 const fallback = defaultAvatar
                                 const isPhotoHidden = !!profile.isPhotoHidden
                                 const photo = isPhotoHidden ? fallback : (profile.photos?.[0]?.url || fallback)
-                                const occupation = (profile.career?.occupation || "PROFESSIONAL").toUpperCase()
-                                const location = (profile.location?.city || "MUMBAI").toUpperCase()
-                                const quote = profile.aboutMe
-                                    ? profile.aboutMe.slice(0, 160)
-                                    : "I was really impressed by your thoughts on balancing modern career goals with traditional values. I'd love to connect and learn more about your journey."
+                                const occupation = (profile.career?.occupation || "Occupation not specified").toUpperCase()
+                                const location = (profile.location?.city || profile.location?.state || "Location not specified").toUpperCase()
+                                const quote = profile.aboutMe ? profile.aboutMe.slice(0, 160) : ""
                                 const isAccepted = item.status === "accepted"
                                 const isPending = item.status === "pending"
                                 const matchScore = item.compatibilityScore ?? profile.compatibilityScore
@@ -267,11 +265,13 @@ export default function InterestsReceivedDashboard() {
                                                 </div>
 
                                                 {/* Bio Quote Snippet */}
-                                                <div className="mt-3.5 border-l-4 border-rose-300 bg-[#FAF8F8] p-3 rounded-r-2xl">
-                                                    <p className="italic text-gray-600 text-xs sm:text-sm leading-relaxed line-clamp-2">
-                                                        &ldquo;{quote}&rdquo;
-                                                    </p>
-                                                </div>
+                                                {quote && (
+                                                    <div className="mt-3.5 border-l-4 border-rose-300 bg-[#FAF8F8] p-3 rounded-r-2xl">
+                                                        <p className="italic text-gray-600 text-xs sm:text-sm leading-relaxed line-clamp-2">
+                                                            &ldquo;{quote}&rdquo;
+                                                        </p>
+                                                    </div>
+                                                )}
                                             </div>
 
                                             {/* Action Buttons Row */}
@@ -340,36 +340,17 @@ export default function InterestsReceivedDashboard() {
                                     <span>Total Received</span>
                                     <span className="font-bold text-gray-900">{weeklyCount}</span>
                                 </div>
-                                <div className="flex items-center justify-between text-gray-600">
-                                    <span>Premium Visibility</span>
-                                    <span className="font-bold text-emerald-600 flex items-center gap-1">
-                                        Active <span className="text-xs">💎</span>
-                                    </span>
-                                </div>
                             </div>
-                        </div>
-
-                        {/* 2. Match Insights Card (Crimson Banner) */}
-                        <div className="bg-[#640515] text-white rounded-3xl p-6 shadow-md text-center space-y-3">
-                            <div className="w-12 h-12 rounded-full bg-white/10 flex items-center justify-center mx-auto text-rose-200">
-                                <Sparkles size={20} />
-                            </div>
-                            <h4 className="font-serif text-lg font-bold text-white">
-                                Compatibility Insights
-                            </h4>
-                            <p className="text-xs text-rose-100 leading-relaxed max-w-xs mx-auto">
-                                Our matchmaking algorithm suggests that your profile strongly aligns with members who value family harmony, education, and balanced lifestyle goals.
-                            </p>
                             <button
                                 type="button"
                                 onClick={() => navigate("/browse-matches")}
-                                className="w-full py-2.5 rounded-full bg-white text-[#640515] font-bold text-xs hover:bg-rose-50 transition-colors shadow-xs cursor-pointer mt-2"
+                                className="w-full py-2.5 rounded-full bg-[#842029] text-white font-semibold text-xs hover:bg-[#6b1b27] transition-colors shadow-xs cursor-pointer mt-2"
                             >
                                 Explore Matches
                             </button>
                         </div>
 
-                        {/* 3. Dynamic Recommended Matches */}
+                        {/* 2. Dynamic Recommended Matches */}
                         {suggestedMatches.length > 0 && (
                             <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-xs">
                                 <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">

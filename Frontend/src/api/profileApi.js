@@ -33,6 +33,15 @@ export const parseHeightCm = (height) => {
   const value = String(height).trim()
   if (!value) return undefined
 
+  // Explicit decimal feet e.g. "5.5 ft" or "5.5ft"
+  const decimalFeetMatch = value.match(/^(\d+(?:\.\d+)?)\s*(?:ft|feet)$/i)
+  if (decimalFeetMatch) {
+    const feetDec = Number(decimalFeetMatch[1])
+    if (feetDec >= 3 && feetDec <= 8) {
+      return Math.round(feetDec * 30.48)
+    }
+  }
+
   // Match 5'11", 5'11, 5,11, 5.11, 5 11, 5ft 11
   const feetInchesMatch = value.match(/^(\d+)(?:'|\.|,|\s+|ft|feet)?\s*(\d+)?(?:"|in|inches)?$/i)
   if (feetInchesMatch && feetInchesMatch[2] !== undefined) {

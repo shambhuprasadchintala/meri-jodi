@@ -79,7 +79,7 @@ const RegisterPage = () => {
       </div>
       <div className="px-8 sm:px-16 lg:px-20 py-8 w-full lg:flex-1 flex flex-col justify-center">
         <div className="mb-12">
-          <img src={logo} alt="logo" className="h-10" />
+          <img src={logo} alt="MeriJodi" className="h-10 w-auto object-contain" />
         </div>
         <div className="max-w-md">
           <div className="mb-10">

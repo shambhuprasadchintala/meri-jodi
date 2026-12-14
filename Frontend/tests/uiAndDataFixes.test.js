@@ -20,6 +20,7 @@ test("Telugu is first in motherTongues and Padmashali is first in Telugu castes 
         1
     )
     assert.equal(getCastesForLanguage("", false)[0], "Padmashali")
+    assert.ok(getCastesForLanguage("Marathi", false).includes("Padmashali"))
     assert.ok(!getCastesForLanguage("", false).includes("Other"))
     assert.ok(!getCastesForLanguage("English", false).includes("Other"))
 })
@@ -32,6 +33,7 @@ test("formatHeight never renders 4ft 12in or 5ft 12in", () => {
 test("parseHeightCm and buildFullProfileUpdatePayload handle all tabs and intentional field clearing", () => {
     assert.equal(parseHeightCm("5'0\""), 152)
     assert.equal(parseHeightCm("5'11\""), 180)
+    assert.equal(parseHeightCm("5.5 ft"), 168)
     assert.equal(parseHeightCm("4'12\""), undefined)
 
     const payload = buildFullProfileUpdatePayload({
@@ -90,4 +92,35 @@ test("SEO title, meta description, and robots.txt match document specification",
     assert.ok(robots.includes("Disallow: /Interest/"))
     assert.ok(robots.includes("Disallow: /Shortlist/"))
     assert.ok(robots.includes("Disallow: /Message/"))
+})
+
+test("Dashboards, forms, and auth pages remove dummy placeholders/student/Direct Input and use unified logo2.png", () => {
+    const received = fs.readFileSync(path.join(frontendRoot, "src/Pages/InterestsReceivedDashboard.jsx"), "utf8")
+    const sent = fs.readFileSync(path.join(frontendRoot, "src/Pages/SentInterestsDashboard.jsx"), "utf8")
+    assert.ok(!received.includes("Premium Visibility"))
+    assert.ok(!received.includes("Compatibility Insights"))
+    assert.ok(!received.includes('"MUMBAI"'))
+    assert.ok(!sent.includes("Classical Music"))
+    assert.ok(!sent.includes("increase profile visibility by 25%"))
+
+    for (const rel of [
+        "src/Pages/SignUpPage.jsx",
+        "src/Pages/LoginPage.jsx",
+        "src/Pages/ForgotPasswordPage.jsx",
+        "src/Pages/ResetPasswordPage.jsx",
+        "src/Pages/AddDetailsManually.jsx",
+    ]) {
+        const src = fs.readFileSync(path.join(frontendRoot, rel), "utf8")
+        assert.ok(src.includes("logo2.png"), `${rel} must use logo2.png`)
+    }
+
+    for (const rel of [
+        "src/Components/PersonalDetails.jsx",
+        "src/Components/EditProfileModal.jsx",
+        "src/Components/PartnerPreferenceModal.jsx",
+    ]) {
+        const src = fs.readFileSync(path.join(frontendRoot, rel), "utf8")
+        assert.ok(!/\bStudent\b/.test(src), `${rel} must not contain Student option`)
+        assert.ok(!/Direct Input/i.test(src), `${rel} must not contain Direct Input`)
+    }
 })

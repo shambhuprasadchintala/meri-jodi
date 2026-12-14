@@ -64,7 +64,7 @@ class InterestService {
             ],
         })
         if (blocked) {
-            throw new Error("Cannot send interest to this user")
+            throw createHttpError("Cannot send interest to this user", 403)
         }
 
         // Check for existing active interest from sender (not withdrawn)
@@ -74,7 +74,7 @@ class InterestService {
             status: { $ne: "withdrawn" },
         })
         if (existing) {
-            throw new Error("Interest already sent")
+            throw createHttpError("Interest already sent", 409)
         }
 
         // Delete any withdrawn interest to free up the unique index

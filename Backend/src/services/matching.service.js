@@ -124,10 +124,10 @@ class MatchingService {
                 query.motherTongue = new RegExp(`^${String(preferences.motherTongue).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")
             }
             if (!isOpenPreference(preferences.religion)) {
-                query.religion = preferences.religion
+                query.religion = new RegExp(`^${String(preferences.religion).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")
             }
             if (!isOpenPreference(preferences.caste)) {
-                query.caste = preferences.caste
+                query.caste = new RegExp(`^${String(preferences.caste).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")
             }
             if (preferences.maritalStatus && preferences.maritalStatus.length > 0) {
                 const normalizedStatuses = preferences.maritalStatus
@@ -169,9 +169,9 @@ class MatchingService {
                 const dobCond = {}
                 if (preferences.ageMax) {
                     dobCond.$gte = new Date(
-                        now.getFullYear() - preferences.ageMax,
+                        now.getFullYear() - preferences.ageMax - 1,
                         now.getMonth(),
-                        now.getDate()
+                        now.getDate() + 1
                     )
                 }
                 if (preferences.ageMin) {
