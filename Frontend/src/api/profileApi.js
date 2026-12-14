@@ -33,6 +33,13 @@ export const parseHeightCm = (height) => {
   const value = String(height).trim()
   if (!value) return undefined
 
+  // Whole feet with trailing quote e.g. "5'"
+  const wholeFeetQuoteMatch = value.match(/^(\d+)\s*'$/)
+  if (wholeFeetQuoteMatch) {
+    const feet = Number(wholeFeetQuoteMatch[1])
+    if (feet >= 3 && feet <= 8) return Math.round(feet * 30.48)
+  }
+
   // Explicit decimal feet e.g. "5.5 ft" or "5.5ft"
   const decimalFeetMatch = value.match(/^(\d+(?:\.\d+)?)\s*(?:ft|feet)$/i)
   if (decimalFeetMatch) {
@@ -42,8 +49,8 @@ export const parseHeightCm = (height) => {
     }
   }
 
-  // Match 5'11", 5'11, 5,11, 5.11, 5 11, 5ft 11
-  const feetInchesMatch = value.match(/^(\d+)(?:'|\.|,|\s+|ft|feet)?\s*(\d+)?(?:"|in|inches)?$/i)
+  // Match 5'11", 5'0', 5'11, 5,11, 5.11, 5 11, 5ft 11, 5 ft 8 in
+  const feetInchesMatch = value.match(/^(\d+)\s*(?:'|\.|,|\s|ft|feet)\s*(\d+)?\s*(?:"|'|''|in|inches)?$/i)
   if (feetInchesMatch && feetInchesMatch[2] !== undefined) {
     const feet = Number(feetInchesMatch[1])
     const inches = Number(feetInchesMatch[2])
@@ -53,9 +60,9 @@ export const parseHeightCm = (height) => {
   }
 
   // Pure cm number (e.g. 175 or 175 cm)
-  const cmMatch = value.match(/^(\d{3})(?:\s*cm)?$/i)
+  const cmMatch = value.match(/^(\d{3}(?:\.\d+)?)(?:\s*cm)?$/i)
   if (cmMatch) {
-    const cm = Number(cmMatch[1])
+    const cm = Math.round(Number(cmMatch[1]))
     if (cm >= 100 && cm <= 250) return cm
   }
 
@@ -235,13 +242,21 @@ export const buildFamilyPayload = (formData) => {
   if (formData.motherOccupation !== undefined) family.motherOccupation = String(formData.motherOccupation || "").trim()
   if (formData.familyValues !== undefined) family.familyValues = String(formData.familyValues || "").trim()
   if (formData.familyAffluence !== undefined) family.familyAffluence = String(formData.familyAffluence || "").trim()
-  if (formData.numBrothers !== undefined && formData.numBrothers !== "") {
-    const b = Number(formData.numBrothers)
-    if (!isNaN(b)) family.numBrothers = b
+  if (formData.numBrothers !== undefined) {
+    if (formData.numBrothers === "" || formData.numBrothers === null) {
+      family.numBrothers = null
+    } else {
+      const b = Number(formData.numBrothers)
+      if (!isNaN(b)) family.numBrothers = b
+    }
   }
-  if (formData.numSisters !== undefined && formData.numSisters !== "") {
-    const s = Number(formData.numSisters)
-    if (!isNaN(s)) family.numSisters = s
+  if (formData.numSisters !== undefined) {
+    if (formData.numSisters === "" || formData.numSisters === null) {
+      family.numSisters = null
+    } else {
+      const s = Number(formData.numSisters)
+      if (!isNaN(s)) family.numSisters = s
+    }
   }
   if (Object.keys(family).length) payload.family = family
   return payload

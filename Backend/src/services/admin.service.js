@@ -1014,9 +1014,8 @@ class AdminService {
             }
         )
 
-        // Revoke active sessions and clear redis cache
-        await revokeRefreshToken(userId).catch(() => {})
-        await redisClient.del(`user:${userId}`)
+        // Clear cached user profile so approval takes effect immediately (keep active refresh tokens valid)
+        await redisClient.del(`user:${userId}`).catch(() => {})
 
         // Send System Notification to user
         try {

@@ -18,9 +18,9 @@ export const createOrUpdatePreferences = [
         .isInt({ min: 18, max: 80 })
         .withMessage("Maximum age must be between 18 and 80"),
     body("motherTongue")
-        .optional({ values: "falsy" })
         .trim()
-        .isLength({ max: 50 }),
+        .optional({ values: "falsy" })
+        .isLength({ max: 120 }),
     body("religion")
         .optional({ values: "falsy" }),
     body("caste")

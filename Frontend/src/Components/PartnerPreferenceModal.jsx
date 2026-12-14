@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { X, Target, Save, Check, MapPin, Plus } from "lucide-react"
 import {
     motherTongues,
@@ -173,6 +173,13 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
     const [resetTick, setResetTick] = useState(0)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
+    const modalScrollRef = useRef(null)
+
+    useEffect(() => {
+        if (error && modalScrollRef.current) {
+            modalScrollRef.current.scrollTo({ top: 0, behavior: "smooth" })
+        }
+    }, [error])
 
     useEffect(() => {
         if (!isOpen) return
@@ -345,7 +352,7 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-            <div className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#FFE4E8]">
+            <div ref={modalScrollRef} className="bg-white rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-[#FFE4E8]">
                 {/* Modal Header */}
                 <div className="sticky top-0 bg-white px-6 py-4 border-b border-gray-100 flex items-center justify-between z-10">
                     <div className="flex items-center gap-3">

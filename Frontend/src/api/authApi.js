@@ -153,11 +153,13 @@ export const getMe = async () => {
  * Log out user and revoke session
  */
 export const logoutUser = async () => {
+    const refreshToken = localStorage.getItem("refreshToken")
     try {
-        const res = await authApi.post("/logout")
+        const res = await authApi.post("/logout", refreshToken ? { refreshToken } : {})
         return unwrap(res)
     } finally {
         localStorage.removeItem("token")
+        localStorage.removeItem("refreshToken")
     }
 }
 

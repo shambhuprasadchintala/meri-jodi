@@ -171,6 +171,11 @@ class ProfileService {
             }
         }
 
+        if (sanitized.agreedToTerms === true) {
+            sanitized.agreedToPrivacyPolicy = true
+            sanitized.termsAgreedAt = sanitized.termsAgreedAt || new Date()
+        }
+
         const userUpdates = {}
         if (sanitized.name) {
             userUpdates.name = sanitized.name.trim()
@@ -265,6 +270,13 @@ class ProfileService {
         const userUpdates = {}
         if (sanitized.name) {
             userUpdates.name = sanitized.name.trim()
+        }
+        if (sanitized.gender && ["male", "female", "other"].includes(String(sanitized.gender).toLowerCase())) {
+            userUpdates.gender = String(sanitized.gender).toLowerCase()
+        }
+        if (sanitized.location && typeof sanitized.location === "object" && sanitized.location.city !== undefined) {
+            const cityVal = String(sanitized.location.city || "").trim()
+            if (cityVal) userUpdates.location = cityVal
         }
         if (normalized.phone || data.phone) {
             const rawPhone = String(normalized.phone || data.phone).trim()

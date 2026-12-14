@@ -3,6 +3,7 @@ import { X, Loader, Plus, Check } from "lucide-react"
 import {
   updateProfile,
   buildFullProfileUpdatePayload,
+  parseHeightCm,
 } from "../api/profileApi"
 import {
   motherTongues,
@@ -234,6 +235,13 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
   const [dirtyTabs, setDirtyTabs] = useState(() => new Set())
   const [resetTick, setResetTick] = useState(0)
   const initialAboutRef = useRef("")
+  const formBodyRef = useRef(null)
+
+  useEffect(() => {
+    if (error && formBodyRef.current) {
+      formBodyRef.current.scrollTo({ top: 0, behavior: "smooth" })
+    }
+  }, [error])
 
   useEffect(() => {
     if (initialSection) setActiveSection(initialSection)
@@ -275,7 +283,8 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
 
   const handleChange = (e) => {
     const { name, value } = e.target
-    updateFormField(name, value, activeSection)
+    const nextValue = name === "day" || name === "year" ? value.replace(/\D/g, "") : value
+    updateFormField(name, nextValue, activeSection)
   }
 
   const toggleHobby = (hobby) => {
@@ -335,6 +344,13 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
         setActiveSection("personal")
         return
       }
+    }
+
+    const rawHeight = String(formData.heightCm ?? "").trim()
+    if (rawHeight && !parseHeightCm(rawHeight)) {
+      setError("Please enter a valid height between 100–250 cm or 3'0\"–8'11\" (e.g. 5'8\", 5 ft 8 in, or 173 cm).")
+      setActiveSection("personal")
+      return
     }
 
     const bio = formData.aboutMe?.trim() || ""
@@ -423,7 +439,7 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
         </div>
 
         {/* Scrollable Form Body */}
-        <form id="edit-profile-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
+        <form ref={formBodyRef} id="edit-profile-form" onSubmit={handleSubmit} className="flex-1 overflow-y-auto p-5 sm:p-6 space-y-4">
           {error && (
             <div className="bg-red-50 border border-red-200 rounded-2xl p-3.5 text-xs text-red-700 font-medium animate-in fade-in">
               {error}

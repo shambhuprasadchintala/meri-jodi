@@ -32,6 +32,10 @@ test("formatHeight never renders 4ft 12in or 5ft 12in", () => {
 
 test("parseHeightCm and buildFullProfileUpdatePayload handle all tabs and intentional field clearing", () => {
     assert.equal(parseHeightCm("5'0\""), 152)
+    assert.equal(parseHeightCm("5'0'"), 152)
+    assert.equal(parseHeightCm("5' 9\""), 175)
+    assert.equal(parseHeightCm("5 ft 8 in"), 173)
+    assert.equal(parseHeightCm("5'"), 152)
     assert.equal(parseHeightCm("5'11\""), 180)
     assert.equal(parseHeightCm("5.5 ft"), 168)
     assert.equal(parseHeightCm("4'12\""), undefined)
@@ -42,6 +46,8 @@ test("parseHeightCm and buildFullProfileUpdatePayload handle all tabs and intent
         aboutMe: "",
         companyName: "",
         graduationYear: "",
+        numBrothers: "",
+        numSisters: "",
         motherTongue: "Telugu",
         religion: "Hindu",
         caste: "Padmashali",
@@ -52,8 +58,17 @@ test("parseHeightCm and buildFullProfileUpdatePayload handle all tabs and intent
     assert.equal(payload.aboutMe, "")
     assert.equal(payload.career.companyName, "")
     assert.equal(payload.education.graduationYear, null)
+    assert.equal(payload.family.numBrothers, null)
+    assert.equal(payload.family.numSisters, null)
     assert.equal(payload.caste, "Padmashali")
     assert.deepEqual(payload.hobbiesAndInterests, ["Reading"])
+
+    const zeroSiblingPayload = buildFullProfileUpdatePayload({
+        numBrothers: "0",
+        numSisters: 0,
+    })
+    assert.equal(zeroSiblingPayload.family.numBrothers, 0)
+    assert.equal(zeroSiblingPayload.family.numSisters, 0)
 })
 
 test("Legal documents contain all policies, required contacts, and no unreplaced bracket placeholders", () => {

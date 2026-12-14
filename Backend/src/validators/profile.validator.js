@@ -42,391 +42,102 @@ const sanitizeFamilyAffluence = (val) => {
     return familyAffluenceValues.includes(s) ? s : undefined
 }
 
-export const createProfile = [
-    body("name")
-        .optional({ values: "falsy" })
+const optionalText = (field, max = 100, message) => {
+    const chain = body(field)
         .trim()
-        .isLength({ min: 1, max: 100 })
-        .withMessage("Name must be between 1 and 100 characters"),
+        .optional({ values: "falsy" })
+        .isLength({ min: 1, max })
+    return message ? chain.withMessage(message) : chain
+}
+
+const optionalEnum = (field, values, sanitizer) => {
+    let chain = body(field).trim().optional({ values: "falsy" })
+    if (sanitizer) chain = chain.customSanitizer(sanitizer)
+    return values ? chain.isIn(values) : chain
+}
+
+const optionalBool = (field) =>
+    body(field)
+        .optional({ values: "falsy" })
+        .customSanitizer((v) => v === true || v === "true")
+        .isBoolean()
+
+const sharedProfileValidators = [
+    optionalText("name", 100, "Name must be between 1 and 100 characters"),
     body("dateOfBirth")
+        .trim()
         .optional({ values: "falsy" })
         .isISO8601()
         .withMessage("Invalid date format"),
-    body("gender")
-        .optional({ values: "falsy" })
-        .customSanitizer(sanitizeGender),
+    optionalText("placeOfBirth", 100),
+    optionalText("timeOfBirth", 120),
     body("heightCm")
         .optional({ values: "falsy" })
         .isFloat({ min: 100, max: 250 })
         .withMessage("Height must be between 100 and 250 cm"),
-    body("religion")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("caste")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("subCaste")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("maritalStatus")
-        .optional({ values: "falsy" })
-        .customSanitizer(sanitizeMaritalStatus)
-        .isIn(maritalStatusValues),
-    body("aboutMe")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 2000 })
-        .withMessage("About me must not exceed 2000 characters"),
-    body("motherTongue")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("location.city")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("location.state")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("location.country")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("location.pincode")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 3, max: 10 }),
-    body("location.willingToRelocate")
-        .optional({ values: "falsy" })
-        .customSanitizer((v) => v === true || v === "true")
-        .isBoolean(),
-    body("education.highestDegree")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("education.fieldOfStudy")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("education.institution")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 200 }),
+    optionalText("religion", 120),
+    optionalText("caste", 120),
+    optionalText("subCaste", 120),
+    optionalEnum("maritalStatus", maritalStatusValues, sanitizeMaritalStatus),
+    optionalText("aboutMe", 2000, "About me must not exceed 2000 characters"),
+    optionalText("motherTongue", 120),
+    optionalText("location.city", 100),
+    optionalText("location.state", 100),
+    optionalText("location.country", 100),
+    optionalText("location.pincode", 15),
+    optionalBool("location.willingToRelocate"),
+    optionalText("education.highestDegree", 100),
+    optionalText("education.fieldOfStudy", 100),
+    optionalText("education.institution", 200),
     body("education.graduationYear")
         .optional({ values: "falsy" })
         .isInt({ min: 1950, max: 2030 }),
-    body("career.occupation")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("career.companyName")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 200 }),
-    body("career.industry")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("career.annualIncome")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("career.workLocation")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("family.fatherOccupation")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("family.motherOccupation")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
+    optionalText("career.occupation", 100),
+    optionalText("career.companyName", 200),
+    optionalText("career.industry", 100),
+    optionalText("career.annualIncome", 120),
+    optionalText("career.workLocation", 100),
+    optionalText("family.fatherOccupation", 100),
+    optionalText("family.motherOccupation", 100),
     body("family.numBrothers")
         .optional({ values: "falsy" })
         .isInt({ min: 0, max: 20 }),
     body("family.numSisters")
         .optional({ values: "falsy" })
         .isInt({ min: 0, max: 20 }),
-    body("family.familyType")
-        .optional({ values: "falsy" })
-        .customSanitizer(sanitizeFamilyType)
-        .isIn(familyTypeValues),
-    body("family.familyValues")
-        .optional({ values: "falsy" })
-        .customSanitizer(sanitizeFamilyValues)
-        .isIn(familyValuesValues),
-    body("family.familyAffluence")
-        .optional({ values: "falsy" })
-        .customSanitizer(sanitizeFamilyAffluence)
-        .isIn(familyAffluenceValues),
-    body("family.familyLocation")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("lifestyle.diet")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("lifestyle.smoking")
-        .optional({ values: "falsy" })
-        .customSanitizer((v) => v === true || v === "true")
-        .isBoolean(),
-    body("lifestyle.drinking")
-        .optional({ values: "falsy" })
-        .customSanitizer((v) => v === true || v === "true")
-        .isBoolean(),
-    body("lifestyle.habits")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 200 }),
-    body("lifestyle.fitness")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 200 }),
+    optionalEnum("family.familyType", familyTypeValues, sanitizeFamilyType),
+    optionalEnum("family.familyValues", familyValuesValues, sanitizeFamilyValues),
+    optionalEnum("family.familyAffluence", familyAffluenceValues, sanitizeFamilyAffluence),
+    optionalText("family.familyLocation", 100),
+    optionalText("lifestyle.diet", 100),
+    optionalBool("lifestyle.smoking"),
+    optionalBool("lifestyle.drinking"),
+    optionalText("lifestyle.habits", 200),
+    optionalText("lifestyle.fitness", 200),
     body("hobbiesAndInterests")
         .optional({ values: "falsy" })
         .isArray(),
     body("hobbies")
         .optional({ values: "falsy" })
         .isArray(),
-    body("gotra")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("nakshatra")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("placeOfBirth")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("timeOfBirth")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("gotham")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("rashi")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("nakshtra")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("manglik")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("complexion")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("createdBy")
-        .optional({ values: "falsy" })
-        .isIn(createdByValues),
+    optionalText("gotra", 120),
+    optionalText("nakshatra", 120),
+    optionalText("gotham", 120),
+    optionalText("rashi", 120),
+    optionalText("nakshtra", 120),
+    optionalText("manglik", 120),
+    optionalText("complexion", 120),
+    optionalEnum("createdBy", createdByValues),
+]
+
+export const createProfile = [
+    optionalEnum("gender", null, sanitizeGender),
+    ...sharedProfileValidators,
 ]
 
 export const updateProfile = [
-    body("name")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 })
-        .withMessage("Name must be between 1 and 100 characters"),
-    body("dateOfBirth")
-        .optional({ values: "falsy" })
-        .isISO8601()
-        .withMessage("Invalid date format"),
-    body("placeOfBirth")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("timeOfBirth")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("gender")
-        .optional({ values: "falsy" })
-        .customSanitizer(sanitizeGender)
-        .isIn(genderValues),
-    body("heightCm")
-        .optional({ values: "falsy" })
-        .isFloat({ min: 100, max: 250 }),
-    body("religion")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("caste")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("subCaste")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("maritalStatus")
-        .optional({ values: "falsy" })
-        .customSanitizer(sanitizeMaritalStatus)
-        .isIn(maritalStatusValues),
-    body("aboutMe")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 2000 }),
-    body("motherTongue")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("location.city")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("location.state")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("location.country")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("location.pincode")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 3, max: 10 }),
-    body("location.willingToRelocate")
-        .optional({ values: "falsy" })
-        .customSanitizer((v) => v === true || v === "true")
-        .isBoolean(),
-    body("education.highestDegree")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("education.fieldOfStudy")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("education.institution")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 200 }),
-    body("education.graduationYear")
-        .optional({ values: "falsy" })
-        .isInt({ min: 1950, max: 2030 }),
-    body("career.occupation")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("career.companyName")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 200 }),
-    body("career.industry")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("career.annualIncome")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("career.workLocation")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("family.fatherOccupation")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("family.motherOccupation")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("family.numBrothers")
-        .optional({ values: "falsy" })
-        .isInt({ min: 0, max: 20 }),
-    body("family.numSisters")
-        .optional({ values: "falsy" })
-        .isInt({ min: 0, max: 20 }),
-    body("family.familyType")
-        .optional({ values: "falsy" })
-        .customSanitizer(sanitizeFamilyType)
-        .isIn(familyTypeValues),
-    body("family.familyValues")
-        .optional({ values: "falsy" })
-        .customSanitizer(sanitizeFamilyValues)
-        .isIn(familyValuesValues),
-    body("family.familyAffluence")
-        .optional({ values: "falsy" })
-        .customSanitizer(sanitizeFamilyAffluence)
-        .isIn(familyAffluenceValues),
-    body("family.familyLocation")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("gotham")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("rashi")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("nakshtra")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("lifestyle.diet")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 100 }),
-    body("lifestyle.smoking")
-        .optional({ values: "falsy" })
-        .customSanitizer((v) => v === true || v === "true")
-        .isBoolean(),
-    body("lifestyle.drinking")
-        .optional({ values: "falsy" })
-        .customSanitizer((v) => v === true || v === "true")
-        .isBoolean(),
-    body("lifestyle.habits")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 200 }),
-    body("lifestyle.fitness")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 200 }),
-    body("hobbiesAndInterests")
-        .optional({ values: "falsy" })
-        .isArray(),
-    body("hobbies")
-        .optional({ values: "falsy" })
-        .isArray(),
-    body("gotra")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("nakshatra")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("manglik")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("complexion")
-        .optional({ values: "falsy" })
-        .trim()
-        .isLength({ min: 1, max: 50 }),
-    body("createdBy")
-        .optional({ values: "falsy" })
-        .isIn(createdByValues),
+    optionalEnum("gender", genderValues, sanitizeGender),
+    ...sharedProfileValidators,
 ]
 
 export const searchProfiles = [

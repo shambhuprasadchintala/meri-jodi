@@ -45,7 +45,7 @@ const setupApp = () => {
     app.use(express.json({ limit: "2mb" }))
     app.use(urlencodedParserMiddleware)
     app.use(compression())
-    app.use(requestTimeout(30000))
+    app.use(requestTimeout(60000))
     app.use(configureLogger(config.env))
 
     // Public auth routes (mounted on both /api/auth and /api/v1/auth)
