@@ -1,4 +1,4 @@
-import axiosInstance from "./axiosInstance"
+import axiosInstance from "./axiosInstance.js"
 
 const PROFILE_BASE = "/profiles"
 
@@ -172,27 +172,38 @@ export const updateProfile = async (partialData) => {
 
 export const buildPersonalDetailsPayload = (formData) => {
   const payload = {}
-  if (formData.name?.trim()) payload.name = formData.name.trim()
+  if (formData.name !== undefined) payload.name = String(formData.name || "").trim()
   if (formData.phone?.trim()) payload.phone = formData.phone.trim()
   if (formData.day && formData.month && formData.year) {
     const dob = getDateOfBirth(formData)
     if (dob) payload.dateOfBirth = dob
   }
-  if (formData.placeOfBirth?.trim()) payload.placeOfBirth = formData.placeOfBirth.trim()
-  if (formData.timeOfBirth?.trim() || formData.birthTiming?.trim() || formData.birthTime?.trim()) {
-    payload.timeOfBirth = (formData.timeOfBirth || formData.birthTiming || formData.birthTime).trim()
+  if (formData.placeOfBirth !== undefined) payload.placeOfBirth = String(formData.placeOfBirth || "").trim()
+  if (formData.timeOfBirth !== undefined || formData.birthTiming !== undefined || formData.birthTime !== undefined) {
+    payload.timeOfBirth = String(formData.timeOfBirth || formData.birthTiming || formData.birthTime || "").trim()
   }
   if (formData.gender?.trim()) payload.gender = String(formData.gender).toLowerCase().trim()
-  if (formData.heightCm) {
-    const h = parseHeightCm(formData.heightCm)
-    if (h) payload.heightCm = h
+  if (formData.heightCm !== undefined) {
+    const rawH = String(formData.heightCm || "").trim()
+    if (rawH === "") {
+      payload.heightCm = null
+    } else {
+      const h = parseHeightCm(rawH)
+      if (h) payload.heightCm = h
+    }
   }
-  if (formData.location?.trim() || formData.city?.trim() || formData.state?.trim() || formData.pincode?.trim()) {
+  if (
+    formData.location !== undefined ||
+    formData.city !== undefined ||
+    formData.state !== undefined ||
+    formData.pincode !== undefined ||
+    formData.willingToRelocate !== undefined
+  ) {
     payload.location = {
-      city: (formData.location || formData.city || "").trim() || undefined,
-      state: formData.state?.trim() || undefined,
-      country: formData.country?.trim() || "India",
-      pincode: formData.pincode?.trim() || undefined,
+      city: String(formData.location ?? formData.city ?? "").trim(),
+      state: String(formData.state || "").trim(),
+      country: String(formData.country || "India").trim() || "India",
+      pincode: String(formData.pincode || "").trim(),
       willingToRelocate: formData.willingToRelocate === true || formData.willingToRelocate === "true",
     }
   }
@@ -200,21 +211,21 @@ export const buildPersonalDetailsPayload = (formData) => {
     const ms = formData.maritalStatus.trim()
     payload.maritalStatus = ms === "never" ? "never_married" : ms
   }
-  if (formData.aboutMe?.trim()) payload.aboutMe = formData.aboutMe.trim()
-  if (formData.manglik?.trim()) payload.manglik = formData.manglik.trim()
-  if (formData.complexion?.trim()) payload.complexion = formData.complexion.trim()
+  if (formData.aboutMe !== undefined) payload.aboutMe = String(formData.aboutMe || "").trim()
+  if (formData.manglik !== undefined) payload.manglik = String(formData.manglik || "").trim()
+  if (formData.complexion !== undefined) payload.complexion = String(formData.complexion || "").trim()
   return payload
 }
 
 export const buildFamilyPayload = (formData) => {
   const payload = {}
   const family = {}
-  if (formData.motherTongue?.trim()) payload.motherTongue = formData.motherTongue.trim()
-  if (formData.familyType?.trim()) family.familyType = formData.familyType.trim()
-  if (formData.fatherOccupation?.trim()) family.fatherOccupation = formData.fatherOccupation.trim()
-  if (formData.motherOccupation?.trim()) family.motherOccupation = formData.motherOccupation.trim()
-  if (formData.familyValues?.trim()) family.familyValues = formData.familyValues.trim()
-  if (formData.familyAffluence?.trim()) family.familyAffluence = formData.familyAffluence.trim()
+  if (formData.motherTongue !== undefined) payload.motherTongue = String(formData.motherTongue || "").trim()
+  if (formData.familyType !== undefined) family.familyType = String(formData.familyType || "").trim()
+  if (formData.fatherOccupation !== undefined) family.fatherOccupation = String(formData.fatherOccupation || "").trim()
+  if (formData.motherOccupation !== undefined) family.motherOccupation = String(formData.motherOccupation || "").trim()
+  if (formData.familyValues !== undefined) family.familyValues = String(formData.familyValues || "").trim()
+  if (formData.familyAffluence !== undefined) family.familyAffluence = String(formData.familyAffluence || "").trim()
   if (formData.numBrothers !== undefined && formData.numBrothers !== "") {
     const b = Number(formData.numBrothers)
     if (!isNaN(b)) family.numBrothers = b
@@ -231,18 +242,22 @@ export const buildCareerEducationPayload = (formData) => {
   const payload = {}
   const education = {}
   const career = {}
-  if (formData.education?.trim()) education.highestDegree = formData.education.trim()
-  if (formData.fieldOfStudy?.trim()) education.fieldOfStudy = formData.fieldOfStudy.trim()
-  if (formData.institution?.trim()) education.institution = formData.institution.trim()
-  if (formData.graduationYear !== undefined && formData.graduationYear !== "") {
-    const yr = Number(formData.graduationYear)
-    if (!isNaN(yr)) education.graduationYear = yr
+  if (formData.education !== undefined) education.highestDegree = String(formData.education || "").trim()
+  if (formData.fieldOfStudy !== undefined) education.fieldOfStudy = String(formData.fieldOfStudy || "").trim()
+  if (formData.institution !== undefined) education.institution = String(formData.institution || "").trim()
+  if (formData.graduationYear !== undefined) {
+    if (formData.graduationYear === "" || formData.graduationYear === null) {
+      education.graduationYear = null
+    } else {
+      const yr = Number(formData.graduationYear)
+      if (!isNaN(yr)) education.graduationYear = yr
+    }
   }
-  if (formData.occupation?.trim()) career.occupation = formData.occupation.trim()
-  if (formData.companyName?.trim()) career.companyName = formData.companyName.trim()
-  if (formData.industry?.trim()) career.industry = formData.industry.trim()
-  if (formData.annualIncome?.trim()) career.annualIncome = formData.annualIncome.trim()
-  if (formData.workLocation?.trim()) career.workLocation = formData.workLocation.trim()
+  if (formData.occupation !== undefined) career.occupation = String(formData.occupation || "").trim()
+  if (formData.companyName !== undefined) career.companyName = String(formData.companyName || "").trim()
+  if (formData.industry !== undefined) career.industry = String(formData.industry || "").trim()
+  if (formData.annualIncome !== undefined) career.annualIncome = String(formData.annualIncome || "").trim()
+  if (formData.workLocation !== undefined) career.workLocation = String(formData.workLocation || "").trim()
   if (Object.keys(education).length) payload.education = education
   if (Object.keys(career).length) payload.career = career
   return payload
@@ -250,24 +265,32 @@ export const buildCareerEducationPayload = (formData) => {
 
 export const buildReligionPayload = (formData) => {
   const payload = {}
-  if (formData.motherTongue?.trim()) payload.motherTongue = formData.motherTongue.trim()
-  if (formData.religion?.trim()) payload.religion = formData.religion.trim()
-  if (formData.caste?.trim()) payload.caste = formData.caste.trim()
-  if (formData.gotham?.trim()) payload.gotham = formData.gotham.trim()
-  if (formData.rashi?.trim()) payload.rashi = formData.rashi.trim()
-  if (formData.nakshtra?.trim()) payload.nakshtra = formData.nakshtra.trim()
-  if (formData.manglik?.trim()) payload.manglik = formData.manglik.trim()
+  if (formData.motherTongue !== undefined) payload.motherTongue = String(formData.motherTongue || "").trim()
+  if (formData.religion !== undefined) payload.religion = String(formData.religion || "").trim()
+  if (formData.caste !== undefined) payload.caste = String(formData.caste || "").trim()
+  if (formData.gotham !== undefined) payload.gotham = String(formData.gotham || "").trim()
+  if (formData.rashi !== undefined) payload.rashi = String(formData.rashi || "").trim()
+  if (formData.nakshtra !== undefined) payload.nakshtra = String(formData.nakshtra || "").trim()
+  if (formData.manglik !== undefined) payload.manglik = String(formData.manglik || "").trim()
   return payload
 }
 
 export const buildLifestylePayload = (formData) => {
   const payload = {}
   const lifestyle = {}
-  if (formData.diet?.trim()) lifestyle.diet = formData.diet.trim()
+  if (formData.diet !== undefined) lifestyle.diet = String(formData.diet || "").trim()
   if (formData.smoking !== undefined && formData.smoking !== "") lifestyle.smoking = formData.smoking === "true" || formData.smoking === true
   if (formData.drinking !== undefined && formData.drinking !== "") lifestyle.drinking = formData.drinking === "true" || formData.drinking === true
   if (Object.keys(lifestyle).length) payload.lifestyle = lifestyle
-  if (formData.aboutMe?.trim()) payload.aboutMe = formData.aboutMe.trim()
+  if (formData.aboutMe !== undefined) payload.aboutMe = String(formData.aboutMe || "").trim()
   if (Array.isArray(formData.hobbiesAndInterests)) payload.hobbiesAndInterests = formData.hobbiesAndInterests
   return payload
 }
+
+export const buildFullProfileUpdatePayload = (formData) => ({
+  ...buildPersonalDetailsPayload(formData),
+  ...buildFamilyPayload(formData),
+  ...buildCareerEducationPayload(formData),
+  ...buildReligionPayload(formData),
+  ...buildLifestylePayload(formData),
+})

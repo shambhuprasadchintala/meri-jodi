@@ -81,7 +81,7 @@ const GooglePhoneModal = ({ isOpen, user, onSuccess, onCancel }) => {
                             </div>
                             <input
                                 type="tel"
-                                placeholder="9876543210"
+                                placeholder=""
                                 value={phone}
                                 onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
                                 maxLength={10}

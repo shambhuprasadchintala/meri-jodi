@@ -10,34 +10,9 @@ const MARITAL_STATUSES = [
     "never_married",
     "divorced",
     "widowed",
+    "awaiting_divorce",
     "separated",
     "annulled",
-]
-
-const POPULAR_HOBBIES = [
-    "Acting",
-    "Adventure Sports",
-    "Baking",
-    "Alternative Healing/medicine",
-    "Art/Handicraft",
-    "Bike/car Enthusiast",
-    "Book Clubs",
-    "Cooking",
-    "Dancing",
-    "Fitness & Gym",
-    "Gardening",
-    "Gaming",
-    "Movies & Cinema",
-    "Music",
-    "Pet Lover",
-    "Photography",
-    "Reading",
-    "Swimming",
-    "Technology",
-    "Traveling",
-    "Trekking",
-    "Writing",
-    "Yoga & Meditation",
 ]
 
 const DIET_OPTIONS = ["Vegetarian", "Non-Vegetarian", "Eggetarian", "Jain", "Vegan"]
@@ -61,7 +36,6 @@ const OCCUPATIONS = [
     "Government Employee",
     "Lawyer",
     "Self Employed",
-    "Other",
 ]
 
 const INCOME_RANGES = [
@@ -74,31 +48,137 @@ const INCOME_RANGES = [
     "Above ₹50 LPA",
 ]
 
+// Decimal feet choices 4.0 ft to 7.0 ft (per user specification)
+const DECIMAL_FEET_OPTIONS = Array.from({ length: 31 }, (_, idx) => (4 + idx * 0.1).toFixed(1))
+
+const cmToDecimalFt = (cm, fallbackFt = "4.0") => {
+    const num = Number(cm)
+    if (!num || Number.isNaN(num)) return fallbackFt
+    const snapped = Math.min(7.0, Math.max(4.0, Math.round((num / 30.48) * 10) / 10))
+    return snapped.toFixed(1)
+}
+
+const decimalFtToCm = (ftStr) => Math.round(Number(ftStr) * 30.48)
+
+const AGE_OPTIONS = Array.from({ length: 63 }, (_, i) => 18 + i)
+
+const DEFAULT_PREFERENCES = {
+    ageMin: 21,
+    ageMax: 30,
+    heightMinCm: 122,
+    heightMaxCm: 189,
+    motherTongue: "",
+    religion: "",
+    caste: "",
+    location: "",
+    locations: [],
+    education: "",
+    occupation: "",
+    annualIncome: "",
+    diet: "",
+    hobbiesAndInterests: [],
+    maritalStatus: [],
+    willingToRelocate: false,
+}
+
+const PreferenceSelectWithOther = ({
+    label,
+    value,
+    options,
+    selectPlaceholder,
+    customPlaceholder,
+    resetKey,
+    onChange,
+}) => {
+    const cleanOptions = options.filter((opt) => opt !== "Other")
+    const isPresetOrNoPref = !value || value === "No Preference" || cleanOptions.includes(value)
+    const [otherActive, setOtherActive] = useState(value === "Other" || !isPresetOrNoPref)
+    const [customText, setCustomText] = useState(!isPresetOrNoPref && value !== "Other" ? value : "")
+
+    useEffect(() => {
+        const known = !value || value === "No Preference" || cleanOptions.includes(value)
+        if (value === "Other" || !known) {
+            setOtherActive(true)
+            setCustomText(value === "Other" ? "" : value)
+        } else {
+            setOtherActive(false)
+            setCustomText("")
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [resetKey])
+
+    const selectVal = otherActive ? "Other" : value || ""
+
+    return (
+        <div>
+            <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
+                {label}
+            </label>
+            <select
+                value={selectVal}
+                onChange={(e) => {
+                    const nextVal = e.target.value
+                    if (nextVal === "Other") {
+                        setOtherActive(true)
+                        setCustomText("")
+                        onChange("")
+                    } else {
+                        setOtherActive(false)
+                        setCustomText("")
+                        onChange(nextVal)
+                    }
+                }}
+                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:border-[#842029] outline-none"
+            >
+                <option value="">{selectPlaceholder}</option>
+                <option value="No Preference">No Preference</option>
+                {cleanOptions.map((opt) => (
+                    <option key={opt} value={opt}>{opt}</option>
+                ))}
+                <option value="Other">Other</option>
+            </select>
+            {otherActive && (
+                <div className="mt-2 flex gap-2">
+                    <input
+                        type="text"
+                        placeholder={customPlaceholder}
+                        value={customText}
+                        onChange={(e) => {
+                            const txt = e.target.value
+                            setCustomText(txt)
+                            onChange(txt)
+                        }}
+                        className="flex-1 px-3.5 py-2 bg-gray-50 border border-gray-200 rounded-full text-xs focus:bg-white focus:border-[#842029] outline-none"
+                    />
+                    <button
+                        type="button"
+                        onClick={() => onChange(customText.trim())}
+                        disabled={!customText.trim()}
+                        className="px-3.5 py-2 rounded-full bg-gray-800 text-white text-xs font-semibold hover:bg-black disabled:opacity-40 cursor-pointer"
+                    >
+                        Add
+                    </button>
+                </div>
+            )}
+        </div>
+    )
+}
+
 export default function PartnerPreferenceModal({ isOpen, preferences, onClose, onSave }) {
-    const [formData, setFormData] = useState({
-        ageMin: 21,
-        ageMax: 26,
-        heightMinCm: 120,
-        heightMaxCm: 190,
-        religion: "",
-        caste: "",
-        location: "",
-        locations: [],
-        education: "",
-        occupation: "",
-        annualIncome: "",
-        diet: "",
-        hobbiesAndInterests: [],
-        maritalStatus: [],
-        willingToRelocate: false,
-    })
+    const [heightUnit, setHeightUnit] = useState("ft")
+    const [formData, setFormData] = useState(DEFAULT_PREFERENCES)
     const [locationInput, setLocationInput] = useState("")
-    const [customHobbyInput, setCustomHobbyInput] = useState("")
-    const [showAllHobbies, setShowAllHobbies] = useState(false)
+    const [casteOtherMode, setCasteOtherMode] = useState(false)
+    const [customCasteInput, setCustomCasteInput] = useState("")
+    const [resetTick, setResetTick] = useState(0)
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
 
     useEffect(() => {
+        if (!isOpen) return
+        setError("")
+        setLocationInput("")
+
         if (preferences) {
             const rawLocs = Array.isArray(preferences.locations) && preferences.locations.length > 0
                 ? preferences.locations
@@ -107,16 +187,25 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                 : []
 
             const minA = preferences.ageMin ? Number(preferences.ageMin) : 21
-            let maxA = preferences.ageMax ? Number(preferences.ageMax) : 26
-            if (maxA < minA + 2) maxA = minA + 2
+            let maxA = preferences.ageMax ? Number(preferences.ageMax) : 30
+            if (maxA < minA) maxA = minA
+
+            const langCastes = getCastesForLanguage(preferences.motherTongue, false)
+            const prefCaste = preferences.caste || ""
+            const isCustomCaste = Boolean(
+                prefCaste && prefCaste !== "No Preference" && prefCaste !== "Other" && !langCastes.includes(prefCaste)
+            )
+            setCasteOtherMode(prefCaste === "Other" || isCustomCaste)
+            setCustomCasteInput(isCustomCaste ? prefCaste : "")
 
             setFormData({
                 ageMin: minA,
                 ageMax: maxA,
-                heightMinCm: preferences.heightMinCm || 120,
-                heightMaxCm: preferences.heightMaxCm || 190,
+                heightMinCm: preferences.heightMinCm || 122,
+                heightMaxCm: preferences.heightMaxCm || 189,
+                motherTongue: preferences.motherTongue || "",
                 religion: preferences.religion || "",
-                caste: preferences.caste || "",
+                caste: prefCaste,
                 location: preferences.location || rawLocs.join(", "),
                 locations: rawLocs,
                 education: preferences.education || "",
@@ -127,8 +216,13 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                 maritalStatus: Array.isArray(preferences.maritalStatus) ? preferences.maritalStatus : [],
                 willingToRelocate: preferences.willingToRelocate || false,
             })
+        } else {
+            setCasteOtherMode(false)
+            setCustomCasteInput("")
+            setFormData(DEFAULT_PREFERENCES)
         }
-    }, [preferences])
+        setResetTick((n) => n + 1)
+    }, [preferences, isOpen])
 
     if (!isOpen) return null
 
@@ -143,10 +237,7 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
     const handleMinAgeChange = (val) => {
         const minVal = Number(val) || 18
         setFormData((prev) => {
-            let nextMax = prev.ageMax
-            if (Number(nextMax) < minVal + 2) {
-                nextMax = minVal + 2
-            }
+            const nextMax = Number(prev.ageMax) < minVal ? minVal : prev.ageMax
             return { ...prev, ageMin: minVal, ageMax: nextMax }
         })
     }
@@ -198,51 +289,33 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
         })
     }
 
-    const handleHobbyToggle = (hobby) => {
-        setFormData((prev) => {
-            const current = prev.hobbiesAndInterests || []
-            if (current.includes(hobby)) {
-                return { ...prev, hobbiesAndInterests: current.filter((h) => h !== hobby) }
-            }
-            return { ...prev, hobbiesAndInterests: [...current, hobby] }
-        })
-    }
-
-    const handleAddCustomHobby = (e) => {
-        if (e) e.preventDefault()
-        const h = customHobbyInput.trim()
-        if (!h) return
-        const current = formData.hobbiesAndInterests || []
-        if (!current.includes(h)) {
-            setFormData((prev) => ({
-                ...prev,
-                hobbiesAndInterests: [...current, h],
-            }))
-        }
-        setCustomHobbyInput("")
-    }
-
     const handleSubmit = async (e) => {
         e.preventDefault()
         setError("")
 
         const minAge = Number(formData.ageMin) || 18
-        const maxAge = Number(formData.ageMax) || 20
+        const maxAge = Number(formData.ageMax) || minAge
 
         if (minAge < 18) {
             setError("Minimum age must be at least 18.")
             return
         }
-
-        if (maxAge < minAge + 2) {
-            setError(`Maximum age must be at least 2 years greater than minimum age (min. ${minAge + 2}).`)
+        if (maxAge < minAge) {
+            setError(`Maximum age must be greater than or equal to minimum age (${minAge}).`)
             return
         }
 
-        const locs = formData.locations || []
-        if (locs.length === 0 && !formData.location?.trim()) {
-            setError("Please specify at least 1 preferred city or state.")
+        const minHeight = Number(formData.heightMinCm) || undefined
+        const maxHeight = Number(formData.heightMaxCm) || undefined
+        if (minHeight && maxHeight && minHeight > maxHeight) {
+            setError("Minimum height must be less than or equal to maximum height.")
             return
+        }
+
+        let locs = Array.isArray(formData.locations) ? [...formData.locations] : []
+        const pendingLoc = locationInput.trim()
+        if (pendingLoc && !locs.some((l) => l.toLowerCase() === pendingLoc.toLowerCase()) && locs.length < 10) {
+            locs.push(pendingLoc)
         }
 
         setLoading(true)
@@ -251,10 +324,10 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                 ...formData,
                 ageMin: minAge,
                 ageMax: maxAge,
-                heightMinCm: Number(formData.heightMinCm) || undefined,
-                heightMaxCm: Number(formData.heightMaxCm) || undefined,
-                locations: locs.length > 0 ? locs : [formData.location.trim()],
-                location: locs.length > 0 ? locs.join(", ") : formData.location.trim(),
+                heightMinCm: minHeight,
+                heightMaxCm: maxHeight,
+                locations: locs,
+                location: locs.join(", "),
             }
             await onSave(payload)
             onClose()
@@ -266,7 +339,9 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
     }
 
     const minA = Number(formData.ageMin) || 18
-    const minAllowedMax = minA + 2
+    const minFtDisplay = cmToDecimalFt(formData.heightMinCm, "4.0")
+    const maxFtDisplay = cmToDecimalFt(formData.heightMaxCm, "6.2")
+    const casteList = getCastesForLanguage(formData.motherTongue, false)
 
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
@@ -287,6 +362,7 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                         </div>
                     </div>
                     <button
+                        type="button"
                         onClick={onClose}
                         className="p-2 text-gray-400 hover:text-gray-700 hover:bg-gray-100 rounded-full transition-colors cursor-pointer"
                     >
@@ -302,48 +378,155 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                         </div>
                     )}
 
-
-
-                    {/* Height Range (Min 120cm / 4'0") */}
+                    {/* Age Preference Range */}
                     <div>
                         <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-2">
-                            Height Range (cm): {formData.heightMinCm}cm - {formData.heightMaxCm}cm (Min: 120cm / 4&apos;0&quot;)
+                            Age Preference Range
                         </label>
                         <div className="grid grid-cols-2 gap-4">
                             <div>
-                                <span className="text-xs text-gray-500">Min Height (cm)</span>
-                                <input
-                                    type="number"
-                                    name="heightMinCm"
-                                    min="120"
-                                    max="220"
-                                    value={formData.heightMinCm}
-                                    onChange={handleChange}
+                                <span className="text-xs text-gray-500">Min Age</span>
+                                <select
+                                    name="ageMin"
+                                    value={minA}
+                                    onChange={(e) => handleMinAgeChange(e.target.value)}
                                     className="w-full mt-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-[#842029] outline-none"
-                                />
+                                >
+                                    {AGE_OPTIONS.map((age) => (
+                                        <option key={age} value={age}>{age} yrs</option>
+                                    ))}
+                                </select>
                             </div>
                             <div>
-                                <span className="text-xs text-gray-500">Max Height (cm)</span>
-                                <input
-                                    type="number"
-                                    name="heightMaxCm"
-                                    min="120"
-                                    max="220"
-                                    value={formData.heightMaxCm}
-                                    onChange={handleChange}
+                                <span className="text-xs text-gray-500">Max Age</span>
+                                <select
+                                    name="ageMax"
+                                    value={formData.ageMax}
+                                    onChange={(e) => setFormData((prev) => ({ ...prev, ageMax: Number(e.target.value) }))}
                                     className="w-full mt-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-[#842029] outline-none"
-                                />
+                                >
+                                    {AGE_OPTIONS.filter((age) => age >= minA).map((age) => (
+                                        <option key={age} value={age}>{age} yrs</option>
+                                    ))}
+                                </select>
                             </div>
                         </div>
                     </div>
 
-                    {/* Multi-Location Tags (No single dropdown, Enter to add, Min 1, Max 10) */}
+                    {/* Height Range (FT 4.0-7.0 default + CM toggle) */}
+                    <div>
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                            <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider">
+                                Height Range:{" "}
+                                {heightUnit === "ft"
+                                    ? `${minFtDisplay} ft - ${maxFtDisplay} ft`
+                                    : `${formData.heightMinCm} cm - ${formData.heightMaxCm} cm`}
+                            </label>
+                            <div className="inline-flex rounded-full bg-gray-100 p-0.5 text-[11px] font-semibold">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        setFormData((prev) => ({
+                                            ...prev,
+                                            heightMaxCm: Math.max(Number(prev.heightMinCm) || 122, Number(prev.heightMaxCm) || 122),
+                                        }))
+                                        setHeightUnit("ft")
+                                    }}
+                                    className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                                        heightUnit === "ft" ? "bg-[#842029] text-white" : "text-gray-600"
+                                    }`}
+                                >
+                                    FT
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setHeightUnit("cm")}
+                                    className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                                        heightUnit === "cm" ? "bg-[#842029] text-white" : "text-gray-600"
+                                    }`}
+                                >
+                                    CM
+                                </button>
+                            </div>
+                        </div>
+
+                        {heightUnit === "ft" ? (
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <span className="text-xs text-gray-500">Min Height (ft)</span>
+                                    <select
+                                        value={minFtDisplay}
+                                        onChange={(e) => {
+                                            const nextMinCm = decimalFtToCm(e.target.value)
+                                            setFormData((prev) => ({
+                                                ...prev,
+                                                heightMinCm: nextMinCm,
+                                                heightMaxCm: Math.max(nextMinCm, Number(prev.heightMaxCm) || nextMinCm),
+                                            }))
+                                        }}
+                                        className="w-full mt-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-[#842029] outline-none"
+                                    >
+                                        {DECIMAL_FEET_OPTIONS.map((ft) => (
+                                            <option key={ft} value={ft}>{ft} ft</option>
+                                        ))}
+                                    </select>
+                                </div>
+                                <div>
+                                    <span className="text-xs text-gray-500">Max Height (ft)</span>
+                                    <select
+                                        value={maxFtDisplay}
+                                        onChange={(e) => {
+                                            const nextMaxCm = decimalFtToCm(e.target.value)
+                                            setFormData((prev) => ({
+                                                ...prev,
+                                                heightMaxCm: nextMaxCm,
+                                            }))
+                                        }}
+                                        className="w-full mt-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-[#842029] outline-none"
+                                    >
+                                        {DECIMAL_FEET_OPTIONS.filter((ft) => Number(ft) >= Number(minFtDisplay)).map((ft) => (
+                                            <option key={ft} value={ft}>{ft} ft</option>
+                                        ))}
+                                    </select>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="grid grid-cols-2 gap-4">
+                                <div>
+                                    <span className="text-xs text-gray-500">Min Height (cm)</span>
+                                    <input
+                                        type="number"
+                                        name="heightMinCm"
+                                        min="120"
+                                        max="220"
+                                        value={formData.heightMinCm}
+                                        onChange={handleChange}
+                                        className="w-full mt-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-[#842029] outline-none"
+                                    />
+                                </div>
+                                <div>
+                                    <span className="text-xs text-gray-500">Max Height (cm)</span>
+                                    <input
+                                        type="number"
+                                        name="heightMaxCm"
+                                        min="120"
+                                        max="220"
+                                        value={formData.heightMaxCm}
+                                        onChange={handleChange}
+                                        className="w-full mt-1 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-sm focus:bg-white focus:border-[#842029] outline-none"
+                                    />
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Multi-Location Tags */}
                     <div>
                         <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
-                            Preferred Locations / States (Add 1 to 10)
+                            Preferred Locations / States (Optional, up to 10)
                         </label>
                         <p className="text-xs text-gray-500 mb-2">
-                            Type a city or state and hit Enter to add multiple location preferences.
+                            Type a city or state and press Enter or Add, or leave empty to match all locations.
                         </p>
                         <div className="flex gap-2">
                             <div className="relative flex-1">
@@ -351,7 +534,7 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                                 <input
                                     type="text"
                                     value={locationInput}
-                                    placeholder="e.g. Mumbai, Delhi, Maharashtra (Press Enter to add)"
+                                    placeholder="e.g. Hyderabad, Mumbai, Telangana"
                                     onChange={(e) => setLocationInput(e.target.value)}
                                     onKeyDown={(e) => {
                                         if (e.key === "Enter") {
@@ -373,7 +556,6 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                             </button>
                         </div>
 
-                        {/* Location Tag Chips */}
                         {(formData.locations || []).length > 0 && (
                             <div className="flex flex-wrap gap-2 mt-2.5 p-2.5 bg-gray-50 rounded-2xl border border-gray-100">
                                 {(formData.locations || []).map((loc, idx) => (
@@ -400,11 +582,11 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                         )}
                     </div>
 
-                    {/* Language, Religion & Caste */}
-                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    {/* Language, Religion & Caste - aligned horizontally */}
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
                         <div>
                             <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
-                                Mother Tongue / Language
+                                Mother Tongue
                             </label>
                             <select
                                 name="motherTongue"
@@ -444,86 +626,89 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                             </label>
                             <select
                                 name="caste"
-                                value={formData.caste || "No Preference"}
-                                onChange={handleChange}
+                                value={casteOtherMode ? "Other" : formData.caste || "No Preference"}
+                                onChange={(e) => {
+                                    const picked = e.target.value
+                                    if (picked === "Other") {
+                                        setCasteOtherMode(true)
+                                        setCustomCasteInput("")
+                                        setFormData((prev) => ({ ...prev, caste: "" }))
+                                    } else {
+                                        setCasteOtherMode(false)
+                                        setCustomCasteInput("")
+                                        setFormData((prev) => ({ ...prev, caste: picked }))
+                                    }
+                                }}
                                 className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:border-[#842029] outline-none"
                             >
                                 <option value="No Preference">No Preference (Open)</option>
-                                {getCastesForLanguage(formData.motherTongue, false).map((caste) => (
+                                {casteList.map((caste) => (
                                     <option key={caste} value={caste}>
                                         {caste}
                                     </option>
                                 ))}
+                                <option value="Other">Other</option>
                             </select>
                         </div>
                     </div>
 
+                    {casteOtherMode && (
+                        <div className="flex gap-2">
+                            <input
+                                type="text"
+                                placeholder="Write preferred caste / sub-caste..."
+                                value={customCasteInput}
+                                onChange={(e) => {
+                                    const val = e.target.value
+                                    setCustomCasteInput(val)
+                                    setFormData((prev) => ({ ...prev, caste: val }))
+                                }}
+                                className="flex-1 px-4 py-2 bg-gray-50 border border-gray-200 rounded-full text-xs focus:bg-white focus:border-[#842029] outline-none"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => setFormData((prev) => ({ ...prev, caste: customCasteInput.trim() }))}
+                                disabled={!customCasteInput.trim()}
+                                className="px-4 py-2 rounded-full bg-gray-800 text-white text-xs font-semibold hover:bg-black disabled:opacity-40 cursor-pointer"
+                            >
+                                Add
+                            </button>
+                        </div>
+                    )}
+
                     {/* Education & Occupation */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
-                                Minimum Education
-                            </label>
-                            <select
-                                name="education"
-                                value={formData.education}
-                                onChange={handleChange}
-                                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:border-[#842029] outline-none"
-                            >
-                                <option value="">Select Education</option>
-                                <option value="No Preference">No Preference</option>
-                                {formData.education && !["No Preference", ...EDUCATIONS].includes(formData.education) && (
-                                    <option value={formData.education}>{formData.education}</option>
-                                )}
-                                {EDUCATIONS.map((ed) => (
-                                    <option key={ed} value={ed}>{ed}</option>
-                                ))}
-                            </select>
-                        </div>
-                        <div>
-                            <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
-                                Preferred Occupation
-                            </label>
-                            <select
-                                name="occupation"
-                                value={formData.occupation}
-                                onChange={handleChange}
-                                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:border-[#842029] outline-none"
-                            >
-                                <option value="">Select Occupation</option>
-                                <option value="No Preference">No Preference</option>
-                                {formData.occupation && !["No Preference", ...OCCUPATIONS].includes(formData.occupation) && (
-                                    <option value={formData.occupation}>{formData.occupation}</option>
-                                )}
-                                {OCCUPATIONS.map((occ) => (
-                                    <option key={occ} value={occ}>{occ}</option>
-                                ))}
-                            </select>
-                        </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                        <PreferenceSelectWithOther
+                            label="Minimum Education"
+                            value={formData.education}
+                            options={EDUCATIONS}
+                            selectPlaceholder="Select Education"
+                            customPlaceholder="Specify custom education..."
+                            resetKey={resetTick}
+                            onChange={(val) => setFormData((prev) => ({ ...prev, education: val }))}
+                        />
+                        <PreferenceSelectWithOther
+                            label="Preferred Occupation"
+                            value={formData.occupation}
+                            options={OCCUPATIONS}
+                            selectPlaceholder="Select Occupation"
+                            customPlaceholder="Specify custom occupation..."
+                            resetKey={resetTick}
+                            onChange={(val) => setFormData((prev) => ({ ...prev, occupation: val }))}
+                        />
                     </div>
 
                     {/* Annual Income & Diet */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
-                                Annual Income Preference
-                            </label>
-                            <select
-                                name="annualIncome"
-                                value={formData.annualIncome}
-                                onChange={handleChange}
-                                className="w-full px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-xs sm:text-sm focus:bg-white focus:border-[#842029] outline-none"
-                            >
-                                <option value="">Select Income Range</option>
-                                <option value="No Preference">No Preference</option>
-                                {formData.annualIncome && !["No Preference", ...INCOME_RANGES].includes(formData.annualIncome) && (
-                                    <option value={formData.annualIncome}>{formData.annualIncome}</option>
-                                )}
-                                {INCOME_RANGES.map((inc) => (
-                                    <option key={inc} value={inc}>{inc}</option>
-                                ))}
-                            </select>
-                        </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 items-start">
+                        <PreferenceSelectWithOther
+                            label="Annual Income Preference"
+                            value={formData.annualIncome}
+                            options={INCOME_RANGES}
+                            selectPlaceholder="Select Income Range"
+                            customPlaceholder="Specify custom income (e.g. ₹15+ LPA)..."
+                            resetKey={resetTick}
+                            onChange={(val) => setFormData((prev) => ({ ...prev, annualIncome: val }))}
+                        />
                         <div>
                             <label className="block text-xs font-bold text-gray-800 uppercase tracking-wider mb-1">
                                 Diet Preference
@@ -550,7 +735,7 @@ export default function PartnerPreferenceModal({ isOpen, preferences, onClose, o
                         <div className="flex flex-wrap gap-2">
                             {MARITAL_STATUSES.map((status) => {
                                 const active = formData.maritalStatus.includes(status)
-                                const label = status.replace("_", " ").replace(/\b\w/g, (l) => l.toUpperCase())
+                                const label = status.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase())
                                 return (
                                     <button
                                         key={status}

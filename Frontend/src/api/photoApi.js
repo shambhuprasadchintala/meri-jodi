@@ -17,9 +17,7 @@ export const uploadPhoto = async (file, options = {}) => {
         formData.append("isVisibleToAll", String(options.isVisibleToAll))
     }
 
-    const response = await axiosInstance.post(PHOTO_BASE, formData, {
-        headers: { "Content-Type": "multipart/form-data" },
-    })
+    const response = await axiosInstance.post(PHOTO_BASE, formData)
     return unwrap(response)
 }
 

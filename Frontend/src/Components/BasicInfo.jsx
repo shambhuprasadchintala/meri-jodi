@@ -1,19 +1,5 @@
 import { useMemo } from "react";
-
-const motherTongues = [
-  "Hindi",
-  "Marathi",
-  "Gujarati",
-  "Tamil",
-  "Telugu",
-  "Kannada",
-  "Malayalam",
-  "Punjabi",
-  "Bengali",
-  "Urdu",
-  "Odia",
-  "English",
-];
+import { motherTongues } from "../utils/casteData";
 
 const months = [
   "January",
@@ -135,7 +121,7 @@ export default function BasicInfo({
             maxLength={10}
             value={formData.phone || ""}
             onChange={(e) => updateField("phone", e.target.value.replace(/\D/g, ""))}
-            placeholder="9876543210"
+            placeholder=""
             className={`w-full py-[10px] pl-12 pr-3 rounded-[10px] border-2 outline-none transition-colors text-sm ${
               errors.phone ? "border-red-500" : "border-[#DFDFDF] hover:border-[#842029] focus:border-[#842029]"
             }`}
@@ -230,12 +216,14 @@ export default function BasicInfo({
           <div className="flex gap-2">
             <input
               type="text"
+              inputMode="numeric"
               value={(() => {
                 const val = formData.timeOfBirth || formData.birthTiming || ""
                 return val.replace(/\s*(AM|PM|am|pm)$/i, "").trim()
               })()}
               onChange={(e) => {
-                const raw = e.target.value
+                // Allow only digits and colon (no a-z alphabet characters)
+                const raw = e.target.value.replace(/[^0-9:]/g, "").slice(0, 5)
                 const currentPeriod = (formData.timeOfBirth || formData.birthTiming || "").match(/(AM|PM)/i)?.[1]?.toUpperCase() || "AM"
                 const combined = raw.trim() ? `${raw.trim()} ${currentPeriod}` : ""
                 updateField("timeOfBirth", combined)

@@ -73,7 +73,7 @@ export default function SentInterestsDashboard() {
 
     const totalSent = sentInterests.length
     const acceptedCount = sentInterests.filter((i) => i.status === "accepted").length
-    const acceptanceRate = totalSent > 0 ? Math.round((acceptedCount / totalSent) * 100) : 82
+    const acceptanceRate = totalSent > 0 ? Math.round((acceptedCount / totalSent) * 100) : 0
 
     return (
         <div className="min-h-screen bg-[#FBF9F9] font-sans flex flex-col">
@@ -320,7 +320,7 @@ export default function SentInterestsDashboard() {
                                 </h3>
                             </div>
                             <p className="text-xs sm:text-sm text-rose-100 leading-relaxed max-w-lg">
-                                You have expressed interest in {totalSent || 14} exceptional profiles this month. Quality over quantity leads to life-changing unions.
+                                You have expressed interest in {totalSent} profile{totalSent === 1 ? "" : "s"}. Quality over quantity leads to life-changing unions.
                             </p>
                         </div>
                     </div>

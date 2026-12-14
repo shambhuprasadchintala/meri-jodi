@@ -29,17 +29,13 @@ const mapProfileToCard = (profile) => {
         ...(profile.hobbiesAndInterests || []),
     ].filter(Boolean).slice(0, 2)
 
-    if (tags.length === 0) {
-        tags.push("Traditional Values", "Passionate Traveler")
-    }
-
     return {
         id: profile._id || profile.id,
         name: profile.name || profile.userId?.name || "MeriJodi Member",
         gender: profile.gender,
         age: calculateAge(profile.dateOfBirth),
-        match: typeof profile.compatibilityScore === "number" ? profile.compatibilityScore : 84,
-        location: profile.location?.city || "Mumbai",
+        match: typeof profile.compatibilityScore === "number" ? profile.compatibilityScore : null,
+        location: profile.location?.city || "India",
         state: profile.location?.state || "",
         education: profile.education?.highestDegree || "Graduate",
         occupation: profile.career?.occupation || (profile.career?.companyName ? `Professional at ${profile.career.companyName}` : "Working Professional"),

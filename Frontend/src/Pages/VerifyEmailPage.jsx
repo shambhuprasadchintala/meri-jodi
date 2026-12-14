@@ -29,10 +29,10 @@ const VerifyEmailPage = () => {
             setStatus("success")
             setMessage(data.message || "Your account has been verified successfully!")
             if (data.token || data.accessToken) {
-                signIn(data.token || data.accessToken, data.user)
+                signIn(data.token || data.accessToken, data.user, data.refreshToken)
             }
             setTimeout(() => {
-                navigate("/complete-profile")
+                navigate("/add-details")
             }, 2000)
         } catch (err) {
             setStatus("error")
@@ -87,7 +87,7 @@ const VerifyEmailPage = () => {
                         <p className="text-sm text-[#4B5563] mb-6">{message}</p>
                         <p className="text-xs text-[#9CA3AF] mb-6">Redirecting to profile setup in a few seconds...</p>
                         <button
-                            onClick={() => navigate("/complete-profile")}
+                            onClick={() => navigate("/add-details")}
                             className="w-full rounded-full bg-[#ED5463] py-3 text-white font-semibold text-sm hover:bg-[#D4384B] transition-all shadow-md cursor-pointer flex items-center justify-center gap-2"
                         >
                             <ShieldCheck className="w-4 h-4" />

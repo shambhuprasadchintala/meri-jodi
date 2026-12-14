@@ -1,6 +1,14 @@
+import mongoose from "mongoose"
 import { Interest } from "../models/Interest.js"
 import { Block } from "../models/Block.js"
 import { Profile } from "../models/Profile.js"
+import { User } from "../models/User.js"
+
+const createHttpError = (message, statusCode) => {
+    const err = new Error(message)
+    err.statusCode = statusCode
+    return err
+}
 
 class InterestService {
     /**
@@ -10,14 +18,36 @@ class InterestService {
      * @returns {Promise<object>} Created interest (or matched interest if mutual)
      */
     async send(senderProfileId, receiverProfileId) {
-        if (senderProfileId === receiverProfileId) {
-            throw new Error("Cannot send interest to yourself")
+        if (String(senderProfileId) === String(receiverProfileId)) {
+            throw createHttpError("Cannot send interest to yourself", 400)
         }
 
-        // Verify receiver profile exists
-        const receiverProfile = await Profile.findById(receiverProfileId)
+        // Verify sender & receiver profiles exist and enforce opposite-gender matchmaking
+        const [senderProfile, receiverProfile] = await Promise.all([
+            Profile.findById(senderProfileId).select("gender userId"),
+            Profile.findById(receiverProfileId),
+        ])
         if (!receiverProfile) {
-            throw new Error("Recipient profile not found or no longer exists")
+            throw createHttpError("Recipient profile not found or no longer exists", 404)
+        }
+
+        let senderGender = String(senderProfile?.gender || "").toLowerCase().trim()
+        if (!senderGender && senderProfile?.userId) {
+            const sUser = await User.findById(senderProfile.userId).select("gender")
+            if (sUser?.gender) senderGender = String(sUser.gender).toLowerCase().trim()
+        }
+        let receiverGender = String(receiverProfile?.gender || "").toLowerCase().trim()
+        if (!receiverGender && receiverProfile?.userId) {
+            const rUser = await User.findById(receiverProfile.userId).select("gender")
+            if (rUser?.gender) receiverGender = String(rUser.gender).toLowerCase().trim()
+        }
+
+        if (
+            (senderGender === "male" || senderGender === "female") &&
+            (receiverGender === "male" || receiverGender === "female") &&
+            senderGender === receiverGender
+        ) {
+            throw createHttpError("Interests can only be sent to compatible opposite-gender profiles", 400)
         }
 
         // Check if blocked
@@ -103,12 +133,22 @@ class InterestService {
         })
 
         if (!interest) {
-            // Check if already responded with this status (idempotent success)
-            const existing = await Interest.findById(interestId)
+            // Check if already responded with this status by the same authorized receiver (idempotent success)
+            const existing = await Interest.findOne({
+                _id: interestId,
+                $or: [
+                    { receiverProfileId: profileId },
+                    { receiverProfileId: profileObjId },
+                ],
+            })
             if (existing && existing.status === status) {
                 return existing
             }
-            throw new Error("Interest not found or already responded")
+            const anyRecord = existing ? existing : await Interest.findById(interestId).select("receiverProfileId")
+            if (anyRecord && String(anyRecord.receiverProfileId) !== String(profileId)) {
+                throw createHttpError("You are not authorized to respond to this interest", 403)
+            }
+            throw createHttpError("Interest not found or already responded", 404)
         }
 
         interest.status = status
@@ -131,7 +171,7 @@ class InterestService {
         })
 
         if (!interest) {
-            throw new Error("Interest not found or already processed")
+            throw createHttpError("Interest not found or already processed", 404)
         }
 
         interest.status = "withdrawn"

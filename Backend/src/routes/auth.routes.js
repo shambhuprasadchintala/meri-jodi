@@ -12,6 +12,7 @@ import {
     resendOtpSchema,
     googleAuthSchema,
 } from "../config/zod.js"
+import { verifyAccessToken, verifyRefreshToken } from "../config/generateToken.js"
 
 const router = express.Router()
 
@@ -243,7 +244,7 @@ router.post("/google", sanitizeBody, async (req, res) => {
 router.post("/refresh", sanitizeBody, async (req, res) => {
     const apiResponse = new ApiResponse(res)
     try {
-        const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken
+        const refreshToken = req.body?.refreshToken || req.cookies?.refreshToken
         const result = await authService.refreshUserToken({ refreshToken, res })
         return apiResponse.success(result, result.message, 200)
     } catch (error) {
@@ -253,12 +254,28 @@ router.post("/refresh", sanitizeBody, async (req, res) => {
 
 /**
  * POST /api/auth/logout
- * Log out user, revoke refresh token from Redis, and clear HTTP cookies.
+ * Log out user, revoke refresh token from Redis/MongoDB, and clear HTTP cookies (works even if accessToken expired).
  */
-router.post("/logout", authenticate, async (req, res) => {
+router.post("/logout", sanitizeBody, async (req, res) => {
     const apiResponse = new ApiResponse(res)
     try {
-        const result = await authService.logoutUser({ userId: req.userId, res })
+        let userId = null
+        const authHeader = req.headers.authorization || ""
+        const bearerToken = authHeader.startsWith("Bearer ") ? authHeader.slice(7).trim() : null
+        const accessToken = bearerToken || req.cookies?.accessToken
+        const refreshToken = req.body?.refreshToken || req.cookies?.refreshToken
+
+        const accessDecoded = verifyAccessToken(accessToken)
+        if (accessDecoded) {
+            userId = accessDecoded.userId || accessDecoded.id
+        } else if (refreshToken) {
+            const refreshDecoded = await verifyRefreshToken(refreshToken)
+            if (refreshDecoded) {
+                userId = refreshDecoded.userId || refreshDecoded.id
+            }
+        }
+
+        const result = await authService.logoutUser({ userId, refreshToken, res })
         return apiResponse.success(result, result.message, 200)
     } catch (error) {
         return apiResponse.error(error.message, 400)

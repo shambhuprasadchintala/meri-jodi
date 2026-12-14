@@ -78,9 +78,13 @@ export const AuthProvider = ({ children }) => {
                     setUser(data.user ?? data)
                 }
             })
-            .catch(() => {
-                if (!cancelled) {
+            .catch((err) => {
+                if (cancelled) return
+                const status = err?.response?.status
+                // Only clear local session when authentication itself is invalid/rejected (401/403)
+                if (status === 401 || status === 403) {
                     saveToken(null)
+                    localStorage.removeItem("refreshToken")
                     setUser(null)
                 }
             })
@@ -94,13 +98,23 @@ export const AuthProvider = ({ children }) => {
     }, [token, saveToken])
 
     useEffect(() => {
+        const handleAuthRefreshed = (e) => {
+            const refreshedToken = e?.detail?.token || localStorage.getItem("token")
+            if (refreshedToken) {
+                setToken(refreshedToken)
+            }
+        }
         const handleAuthLogout = () => {
             saveToken(null)
             localStorage.removeItem("refreshToken")
             setUser(null)
         }
+        window.addEventListener("auth:refreshed", handleAuthRefreshed)
         window.addEventListener("auth:logout", handleAuthLogout)
-        return () => window.removeEventListener("auth:logout", handleAuthLogout)
+        return () => {
+            window.removeEventListener("auth:refreshed", handleAuthRefreshed)
+            window.removeEventListener("auth:logout", handleAuthLogout)
+        }
     }, [saveToken])
 
     const isAuth = Boolean(token)

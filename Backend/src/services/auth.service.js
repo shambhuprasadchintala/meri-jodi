@@ -14,6 +14,7 @@ import {
     generateAccessToken,
     verifyRefreshToken,
     revokeRefreshToken,
+    clearAuthCookies,
 } from "../config/generateToken.js"
 
 import twilio from "twilio"
@@ -488,6 +489,14 @@ class AuthService {
 
         if (!user) {
             const error = new Error("Invalid login credentials.")
+            error.statusCode = 400
+            throw error
+        }
+
+        if (!user.passwordHash) {
+            const error = new Error(
+                "This account uses Google Sign-In. Please click 'Sign in with Google' or use Forgot Password to set a password."
+            )
             error.statusCode = 400
             throw error
         }
@@ -1132,16 +1141,13 @@ class AuthService {
     /**
      * Logout User: Revoke refresh token and clear cache
      */
-    async logoutUser({ userId, res = null }) {
+    async logoutUser({ userId, refreshToken = null, res = null }) {
         if (userId) {
-            await revokeRefreshToken(userId)
+            await revokeRefreshToken(userId, refreshToken)
             await redisClient.del(`user:${userId}`)
         }
 
-        if (res && res.clearCookie) {
-            res.clearCookie("accessToken")
-            res.clearCookie("refreshToken")
-        }
+        clearAuthCookies(res)
 
         return { message: "Logged out successfully." }
     }
@@ -1269,6 +1275,7 @@ class AuthService {
         await user.setPassword(newPassword)
         await user.save()
 
+        await revokeRefreshToken(userId)
         await redisClient.del(`user:${userId}`)
 
         return {
@@ -1316,6 +1323,7 @@ class AuthService {
         await user.setPassword(newPassword)
         await user.save()
 
+        await revokeRefreshToken(userId)
         await redisClient.del(`user:${userId}`)
 
         return {

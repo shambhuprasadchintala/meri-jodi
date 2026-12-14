@@ -1,8 +1,9 @@
 import { useState, useEffect, useRef } from 'react'
-import { Search, Send, ArrowLeft, User, ShieldCheck, CheckCheck, Clock, ExternalLink, Sparkles } from 'lucide-react'
+import { Search, Send, ArrowLeft, User, ShieldCheck, CheckCheck, Clock, ExternalLink, Sparkles, Flag } from 'lucide-react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { io } from 'socket.io-client'
 import Navbar from '../Components/Navbar'
+import BlockReportModal from '../Components/BlockReportModal'
 import { getConversations, getConversationHistory, getChatSuggestions } from '../api/messageApi'
 import { getProfileById } from '../api/matchingApi'
 import { getMyProfile } from '../api/profileApi'
@@ -27,6 +28,7 @@ export default function Chatapp() {
   const [myProfileId, setMyProfileId] = useState(null)
   const [suggestions, setSuggestions] = useState([])
   const [loadingSuggestions, setLoadingSuggestions] = useState(false)
+  const [showReportModal, setShowReportModal] = useState(false)
   const messagesContainerRef = useRef(null)
   const typingTimeoutRef = useRef(null)
   const messageInputRef = useRef(null)
@@ -377,8 +379,17 @@ export default function Chatapp() {
                     </div>
                   </div>
 
-                  {/* Actions: View Profile */}
+                  {/* Actions: View Profile & Report / Grievance */}
                   <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowReportModal(true)}
+                      title="Report / Grievance or Block Member"
+                      className="px-3 py-1.5 rounded-full border border-gray-200 text-gray-600 hover:border-red-300 hover:text-red-600 text-xs font-semibold hover:bg-red-50 transition-colors cursor-pointer flex items-center gap-1"
+                    >
+                      <Flag size={12} />
+                      <span className="hidden sm:inline">Report / Grievance</span>
+                    </button>
                     <button
                       type="button"
                       onClick={() => navigate(`/match-details/${activeChat}`)}
@@ -504,6 +515,20 @@ export default function Chatapp() {
           </section>
         </div>
       </main>
+
+      <BlockReportModal
+        isOpen={showReportModal}
+        defaultTab="report"
+        targetProfile={activeProfile || { _id: activeChat, name: getChatPartnerName() }}
+        onClose={() => setShowReportModal(false)}
+        onSuccess={(action) => {
+          if (action === 'blocked') {
+            setConversations((prev) => prev.filter((c) => String(c._id) !== String(activeChat)))
+            setActiveChat(null)
+            setActiveProfile(null)
+          }
+        }}
+      />
     </div>
   )
 }

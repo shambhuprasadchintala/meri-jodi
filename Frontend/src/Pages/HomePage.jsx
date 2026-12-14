@@ -30,7 +30,7 @@ const mapProfileToCard = (profile) => {
     id: profile._id || profile.id,
     name: profile.name || profile.userId?.name || "MeriJodi Member",
     age: calculateAge(profile.dateOfBirth),
-    match: typeof profile.compatibilityScore === "number" ? profile.compatibilityScore : 84,
+    match: typeof profile.compatibilityScore === "number" ? profile.compatibilityScore : null,
     role: profile.career?.occupation || "Occupation not specified",
     location: profile.location?.city || "Location not specified",
     tags: [profile.religion, profile.caste, profile.lifestyle?.diet].filter(Boolean).slice(0, 2),
@@ -196,6 +196,25 @@ const HomePage = () => {
   }
 
   const profileCompletion = profile?.profileCompletionPct ?? 0
+  const hasPhoto = Boolean(profile?.photos && profile.photos.length > 0)
+  const hasHobbies = Boolean(Array.isArray(profile?.hobbiesAndInterests) && profile.hobbiesAndInterests.length > 0)
+  const hasFamily = Boolean(
+    profile?.family?.fatherOccupation ||
+    profile?.family?.motherOccupation ||
+    profile?.family?.familyType ||
+    profile?.family?.familyValues ||
+    profile?.family?.familyLocation
+  )
+  const needsPersonalInfo = !(
+    profile?.dateOfBirth &&
+    profile?.gender &&
+    profile?.location?.city &&
+    profile?.religion &&
+    profile?.motherTongue &&
+    profile?.education?.highestDegree &&
+    profile?.career?.occupation &&
+    profile?.aboutMe?.trim()?.length >= 20
+  )
 
   return (
     <div className="min-h-screen font-sans" style={{ backgroundColor: COLORS.pageBg }}>
@@ -237,54 +256,73 @@ const HomePage = () => {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-2.5 sm:gap-3">
-            {/* Direct Profile Edit Redirection */}
-            <button
-              type="button"
-              onClick={() => navigate("/profile", { state: { openEdit: true, editSection: "personal" } })}
-              className="flex items-center gap-1.5 bg-[#842029] text-white rounded-full px-4 py-2 text-xs sm:text-sm font-semibold shadow-xs hover:bg-[#6b1b27] transition-all cursor-pointer"
-            >
-              <span>✎</span> Complete Personal Info
-            </button>
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+            {/* Show Personal Info CTA if missing details, else clean Edit Profile link */}
+            {needsPersonalInfo ? (
+              <button
+                type="button"
+                onClick={() => navigate("/profile", { state: { openEdit: true, editSection: "personal" } })}
+                className="flex items-center gap-1.5 bg-[#842029] text-white rounded-full px-4 py-2 text-xs sm:text-sm font-semibold shadow-xs hover:bg-[#6b1b27] transition-all cursor-pointer"
+              >
+                <span>✎</span> Complete Personal Info
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => navigate("/profile", { state: { openEdit: true, editSection: "personal" } })}
+                className="flex items-center gap-1.5 bg-white text-[#842029] border border-[#842029]/25 rounded-full px-4 py-2 text-xs sm:text-sm font-semibold shadow-xs hover:bg-rose-50 transition-all cursor-pointer"
+              >
+                <span>✎</span> Edit Profile
+              </button>
+            )}
 
-            {/* Direct Add Photo Pop-up */}
-            <button
-              type="button"
-              onClick={() => setIsPhotoModalOpen(true)}
-              className="flex items-center gap-2 bg-white rounded-full pl-2.5 pr-4 py-2 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-shadow cursor-pointer"
-              style={{ color: "#2b2b2b" }}
-            >
-              <span className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: COLORS.pillBg, color: COLORS.maroon }}>
-                <Camera className="w-3.5 h-3.5" />
-              </span>
-              Add Photo
-            </button>
+            {!hasPhoto && (
+              <button
+                type="button"
+                onClick={() => setIsPhotoModalOpen(true)}
+                className="flex items-center gap-2 bg-white rounded-full pl-2.5 pr-4 py-2 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-shadow cursor-pointer"
+                style={{ color: "#2b2b2b" }}
+              >
+                <span className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: COLORS.pillBg, color: COLORS.maroon }}>
+                  <Camera className="w-3.5 h-3.5" />
+                </span>
+                Add Photo
+              </button>
+            )}
 
-            {/* Add Hobbies / Lifestyle */}
-            <button
-              type="button"
-              onClick={() => navigate("/profile", { state: { openEdit: true, editSection: "lifestyle" } })}
-              className="flex items-center gap-2 bg-white rounded-full pl-2.5 pr-4 py-2 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-shadow cursor-pointer"
-              style={{ color: "#2b2b2b" }}
-            >
-              <span className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: COLORS.pillBg, color: COLORS.maroon }}>
-                <Heart className="w-3.5 h-3.5" />
-              </span>
-              Add Hobbies
-            </button>
+            {!hasHobbies && (
+              <button
+                type="button"
+                onClick={() => navigate("/profile", { state: { openEdit: true, editSection: "lifestyle" } })}
+                className="flex items-center gap-2 bg-white rounded-full pl-2.5 pr-4 py-2 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-shadow cursor-pointer"
+                style={{ color: "#2b2b2b" }}
+              >
+                <span className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: COLORS.pillBg, color: COLORS.maroon }}>
+                  <Heart className="w-3.5 h-3.5" />
+                </span>
+                Add Hobbies
+              </button>
+            )}
 
-            {/* Add Family Details */}
-            <button
-              type="button"
-              onClick={() => navigate("/profile", { state: { openEdit: true, editSection: "family" } })}
-              className="flex items-center gap-2 bg-white rounded-full pl-2.5 pr-4 py-2 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-shadow cursor-pointer"
-              style={{ color: "#2b2b2b" }}
-            >
-              <span className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: COLORS.pillBg, color: COLORS.maroon }}>
-                <Users className="w-3.5 h-3.5" />
+            {!hasFamily && (
+              <button
+                type="button"
+                onClick={() => navigate("/profile", { state: { openEdit: true, editSection: "family" } })}
+                className="flex items-center gap-2 bg-white rounded-full pl-2.5 pr-4 py-2 text-xs sm:text-sm font-semibold shadow-xs hover:shadow-md transition-shadow cursor-pointer"
+                style={{ color: "#2b2b2b" }}
+              >
+                <span className="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style={{ backgroundColor: COLORS.pillBg, color: COLORS.maroon }}>
+                  <Users className="w-3.5 h-3.5" />
+                </span>
+                Add Family Details
+              </button>
+            )}
+
+            {!needsPersonalInfo && hasPhoto && hasHobbies && hasFamily && (
+              <span className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold">
+                ✓ All key sections completed
               </span>
-              Add Family Details
-            </button>
+            )}
           </div>
         </div>
 

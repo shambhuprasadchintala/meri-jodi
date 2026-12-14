@@ -1,7 +1,8 @@
-import { useState } from "react"
+import { useState, useEffect } from "react"
 import { X, Ban, Flag, Check, AlertTriangle } from "lucide-react"
 import { blockProfile } from "../api/blockApi"
 import { reportProfile } from "../api/reportApi"
+import { formatMaskedSurname } from "../utils/formatters"
 
 const REPORT_REASONS = [
     { value: "fake_profile", label: "Fake or Inaccurate Profile" },
@@ -11,18 +12,28 @@ const REPORT_REASONS = [
     { value: "other", label: "Other Reasons" },
 ]
 
-export default function BlockReportModal({ isOpen, targetProfile, onClose, onSuccess }) {
-    const [tab, setTab] = useState("block") // "block" or "report"
+export default function BlockReportModal({ isOpen, targetProfile, onClose, onSuccess, defaultTab = "block" }) {
+    const [tab, setTab] = useState(defaultTab) // "block" or "report"
     const [reason, setReason] = useState("fake_profile")
     const [description, setDescription] = useState("")
     const [loading, setLoading] = useState(false)
     const [error, setError] = useState("")
     const [successMsg, setSuccessMsg] = useState("")
 
+    useEffect(() => {
+        if (isOpen) {
+            setTab(defaultTab)
+            setReason("fake_profile")
+            setDescription("")
+            setError("")
+            setSuccessMsg("")
+        }
+    }, [isOpen, defaultTab])
+
     if (!isOpen || !targetProfile) return null
 
     const profileId = targetProfile._id || targetProfile.id
-    const profileName = targetProfile.name || "this member"
+    const profileName = targetProfile.name ? formatMaskedSurname(targetProfile.name) : "this member"
 
     const handleBlock = async () => {
         setLoading(true)
@@ -102,7 +113,7 @@ export default function BlockReportModal({ isOpen, targetProfile, onClose, onSuc
                                 : "text-gray-500 hover:text-gray-800"
                         }`}
                     >
-                        <Flag size={14} /> Report Violation
+                        <Flag size={14} /> Report / Grievance
                     </button>
                 </div>
 

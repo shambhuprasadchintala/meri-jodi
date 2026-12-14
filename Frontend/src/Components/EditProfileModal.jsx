@@ -1,12 +1,8 @@
-import { useState, useEffect } from "react"
+import { useState, useEffect, useRef } from "react"
 import { X, Loader, Plus, Check } from "lucide-react"
 import {
   updateProfile,
-  buildPersonalDetailsPayload,
-  buildFamilyPayload,
-  buildCareerEducationPayload,
-  buildReligionPayload,
-  buildLifestylePayload,
+  buildFullProfileUpdatePayload,
 } from "../api/profileApi"
 import {
   motherTongues,
@@ -17,6 +13,27 @@ import {
 const MONTHS = [
   "January", "February", "March", "April", "May", "June",
   "July", "August", "September", "October", "November", "December",
+]
+
+const EDUCATION_PRESETS = [
+  "High School",
+  "Diploma",
+  "Bachelor's Degree",
+  "Master's Degree",
+  "MBA",
+  "M.Tech",
+  "PhD",
+]
+
+const OCCUPATION_PRESETS = [
+  "Software Engineer",
+  "Private Sector",
+  "Doctor",
+  "Teacher",
+  "Business",
+  "Government Employee",
+  "Lawyer",
+  "Self Employed",
 ]
 
 const POPULAR_HOBBIES = [
@@ -57,12 +74,166 @@ const SECTIONS = [
   { id: "lifestyle", label: "Lifestyle" },
 ]
 
+const convertCmToFeetInches = (cm) => {
+  if (!cm) return ""
+  const totalInches = Math.round(Number(cm) / 2.54)
+  const feet = Math.floor(totalInches / 12)
+  const inches = totalInches % 12
+  return `${feet}'${inches}"`
+}
+
+const buildInitialFormState = (profile) => ({
+  // Personal
+  name: profile.name || profile.userId?.name || "",
+  phone: profile.userId?.phone || profile.phone || "",
+  day: profile.dateOfBirth ? new Date(profile.dateOfBirth).getDate().toString() : "",
+  month: profile.dateOfBirth ? MONTHS[new Date(profile.dateOfBirth).getMonth()] : "",
+  year: profile.dateOfBirth ? new Date(profile.dateOfBirth).getFullYear().toString() : "",
+  placeOfBirth: profile.placeOfBirth || "",
+  timeOfBirth: profile.timeOfBirth || profile.birthTime || profile.birthTiming || "",
+  gender: profile.gender || "",
+  heightCm: profile.heightCm ? convertCmToFeetInches(profile.heightCm) : "",
+  location: profile.location?.city || "",
+  state: profile.location?.state || "",
+  pincode: profile.location?.pincode || "",
+  willingToRelocate: profile.location?.willingToRelocate ? "true" : "false",
+  maritalStatus: profile.maritalStatus || "",
+  manglik: profile.manglik || "",
+  complexion: profile.complexion || "",
+
+  // About
+  aboutMe: profile.aboutMe || "",
+
+  // Family
+  motherTongue: profile.motherTongue || "",
+  familyType: profile.family?.familyType || "",
+  fatherOccupation: profile.family?.fatherOccupation || "",
+  motherOccupation: profile.family?.motherOccupation || "",
+  familyValues: profile.family?.familyValues || "",
+  familyAffluence: profile.family?.familyAffluence || "",
+  numBrothers: profile.family?.numBrothers !== undefined ? String(profile.family.numBrothers) : "",
+  numSisters: profile.family?.numSisters !== undefined ? String(profile.family.numSisters) : "",
+
+  // Career
+  education: profile.education?.highestDegree || "",
+  fieldOfStudy: profile.education?.fieldOfStudy || "",
+  institution: profile.education?.institution || "",
+  graduationYear: profile.education?.graduationYear ? String(profile.education.graduationYear) : "",
+  occupation: profile.career?.occupation || "",
+  companyName: profile.career?.companyName || "",
+  industry: profile.career?.industry || "",
+  annualIncome: profile.career?.annualIncome || "",
+  workLocation: profile.career?.workLocation || "",
+
+  // Religion
+  religion: profile.religion || "",
+  caste: profile.caste === "No Preference" ? "" : (profile.caste || ""),
+  gotham: profile.gotham || "",
+  rashi: profile.rashi || "",
+  nakshtra: profile.nakshtra || "",
+
+  // Lifestyle
+  diet: profile.lifestyle?.diet || "",
+  smoking: profile.lifestyle?.smoking ? "true" : "false",
+  drinking: profile.lifestyle?.drinking ? "true" : "false",
+  hobbiesAndInterests: Array.isArray(profile.hobbiesAndInterests) ? profile.hobbiesAndInterests : [],
+})
+
+const SelectWithOtherField = ({
+  label,
+  value,
+  presets,
+  placeholderSelect,
+  placeholderCustom,
+  resetKey,
+  externalCustomInput = false,
+  otherMode: controlledOtherMode,
+  onOtherModeChange,
+  onChange,
+}) => {
+  const cleanPresets = presets.filter((p) => p !== "Other")
+  const [internalOtherMode, setInternalOtherMode] = useState(() =>
+    Boolean(value && (value === "Other" || !cleanPresets.includes(value)))
+  )
+  const otherMode = controlledOtherMode !== undefined ? controlledOtherMode : internalOtherMode
+  const setOtherMode = onOtherModeChange || setInternalOtherMode
+
+  const [customDraft, setCustomDraft] = useState(() =>
+    value && value !== "Other" && !cleanPresets.includes(value) ? value : ""
+  )
+
+  useEffect(() => {
+    const isCustom = Boolean(value && (value === "Other" || !cleanPresets.includes(value)))
+    setOtherMode(isCustom)
+    setCustomDraft(isCustom && value !== "Other" ? value : "")
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [resetKey])
+
+  const selectValue = otherMode ? "Other" : value || ""
+
+  return (
+    <div>
+      <label className="block text-xs font-bold text-gray-700 mb-1.5">{label}</label>
+      <select
+        value={selectValue}
+        onChange={(e) => {
+          const picked = e.target.value
+          if (picked === "Other") {
+            setOtherMode(true)
+            setCustomDraft("")
+            onChange("")
+          } else {
+            setOtherMode(false)
+            setCustomDraft("")
+            onChange(picked)
+          }
+        }}
+        className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029] bg-white"
+      >
+        <option value="">{placeholderSelect}</option>
+        {cleanPresets.map((opt) => (
+          <option key={opt} value={opt}>{opt}</option>
+        ))}
+        <option value="Other">Other</option>
+      </select>
+      {otherMode && !externalCustomInput && (
+        <div className="mt-2 flex gap-2">
+          <input
+            type="text"
+            placeholder={placeholderCustom}
+            value={customDraft}
+            onChange={(e) => {
+              const nextVal = e.target.value
+              setCustomDraft(nextVal)
+              onChange(nextVal)
+            }}
+            className="flex-1 border border-gray-200 rounded-xl px-3 py-1.5 text-xs focus:outline-none focus:border-[#842029]"
+          />
+          <button
+            type="button"
+            onClick={() => onChange(customDraft.trim())}
+            disabled={!customDraft.trim()}
+            className="px-3 py-1.5 rounded-xl bg-gray-800 text-white text-xs font-semibold hover:bg-black disabled:opacity-40 cursor-pointer"
+          >
+            Add
+          </button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 const EditProfileModal = ({ isOpen, section: initialSection = "personal", profile, onClose, onSuccess }) => {
   const [activeSection, setActiveSection] = useState(initialSection || "personal")
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [customHobby, setCustomHobby] = useState("")
+  const [customCasteDraft, setCustomCasteDraft] = useState("")
+  const [casteOtherMode, setCasteOtherMode] = useState(false)
   const [formData, setFormData] = useState({})
+  const [dirtyTabs, setDirtyTabs] = useState(() => new Set())
+  const [resetTick, setResetTick] = useState(0)
+  const initialAboutRef = useRef("")
 
   useEffect(() => {
     if (initialSection) setActiveSection(initialSection)
@@ -70,79 +241,41 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
 
   useEffect(() => {
     if (profile && isOpen) {
-      setFormData({
-        // Personal
-        name: profile.name || profile.userId?.name || "",
-        phone: profile.userId?.phone || profile.phone || "",
-        day: profile.dateOfBirth ? new Date(profile.dateOfBirth).getDate().toString() : "",
-        month: profile.dateOfBirth ? MONTHS[new Date(profile.dateOfBirth).getMonth()] : "",
-        year: profile.dateOfBirth ? new Date(profile.dateOfBirth).getFullYear().toString() : "",
-        placeOfBirth: profile.placeOfBirth || "",
-        timeOfBirth: profile.timeOfBirth || profile.birthTime || profile.birthTiming || "",
-        gender: profile.gender || "",
-        heightCm: profile.heightCm ? convertCmToFeetInches(profile.heightCm) : "",
-        location: profile.location?.city || "",
-        state: profile.location?.state || "",
-        pincode: profile.location?.pincode || "",
-        willingToRelocate: profile.location?.willingToRelocate ? "true" : "false",
-        maritalStatus: profile.maritalStatus || "",
-        manglik: profile.manglik || "",
-        complexion: profile.complexion || "",
-
-        // About
-        aboutMe: profile.aboutMe || "",
-
-        // Family
-        motherTongue: profile.motherTongue || "",
-        familyType: profile.family?.familyType || "",
-        fatherOccupation: profile.family?.fatherOccupation || "",
-        motherOccupation: profile.family?.motherOccupation || "",
-        familyValues: profile.family?.familyValues || "",
-        familyAffluence: profile.family?.familyAffluence || "",
-        numBrothers: profile.family?.numBrothers !== undefined ? String(profile.family.numBrothers) : "",
-        numSisters: profile.family?.numSisters !== undefined ? String(profile.family.numSisters) : "",
-
-        // Career
-        education: profile.education?.highestDegree || "",
-        fieldOfStudy: profile.education?.fieldOfStudy || "",
-        institution: profile.education?.institution || "",
-        graduationYear: profile.education?.graduationYear ? String(profile.education.graduationYear) : "",
-        occupation: profile.career?.occupation || "",
-        companyName: profile.career?.companyName || "",
-        industry: profile.career?.industry || "",
-        annualIncome: profile.career?.annualIncome || "",
-        workLocation: profile.career?.workLocation || "",
-
-        // Religion
-        religion: profile.religion || "",
-        caste: profile.caste || "",
-        gotham: profile.gotham || "",
-        rashi: profile.rashi || "",
-        nakshtra: profile.nakshtra || "",
-
-        // Lifestyle
-        diet: profile.lifestyle?.diet || "",
-        smoking: profile.lifestyle?.smoking ? "true" : "false",
-        drinking: profile.lifestyle?.drinking ? "true" : "false",
-        hobbiesAndInterests: Array.isArray(profile.hobbiesAndInterests) ? profile.hobbiesAndInterests : [],
-      })
+      const initial = buildInitialFormState(profile)
+      const langCastes = getCastesForLanguage(initial.motherTongue, false)
+      const isCustomCaste = Boolean(
+        initial.caste && (initial.caste === "Other" || !langCastes.includes(initial.caste))
+      )
+      setFormData(initial)
+      setCasteOtherMode(isCustomCaste)
+      setCustomCasteDraft(isCustomCaste && initial.caste !== "Other" ? initial.caste : "")
+      initialAboutRef.current = initial.aboutMe || ""
+      setDirtyTabs(new Set())
+      setResetTick((n) => n + 1)
+      setError(null)
     }
   }, [profile, isOpen])
 
-  const convertCmToFeetInches = (cm) => {
-    if (!cm) return ""
-    const totalInches = cm / 2.54
-    const feet = Math.floor(totalInches / 12)
-    const inches = Math.round(totalInches % 12)
-    return `${feet}'${inches}"`
+  const markSectionDirty = (sectionId) => {
+    setDirtyTabs((prev) => {
+      if (prev.has(sectionId)) return prev
+      const next = new Set(prev)
+      next.add(sectionId)
+      return next
+    })
   }
 
-  const handleChange = (e) => {
-    const { name, value } = e.target
+  const updateFormField = (name, value, sectionId = activeSection) => {
     setFormData((prev) => ({
       ...prev,
       [name]: value,
     }))
+    markSectionDirty(sectionId)
+  }
+
+  const handleChange = (e) => {
+    const { name, value } = e.target
+    updateFormField(name, value, activeSection)
   }
 
   const toggleHobby = (hobby) => {
@@ -156,6 +289,7 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
           : [...current, hobby],
       }
     })
+    markSectionDirty("lifestyle")
   }
 
   const handleAddCustomHobby = (e) => {
@@ -167,6 +301,7 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
         ...prev,
         hobbiesAndInterests: [...(prev.hobbiesAndInterests || []), h],
       }))
+      markSectionDirty("lifestyle")
     }
     setCustomHobby("")
   }
@@ -174,41 +309,23 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError(null)
+
+    const bio = formData.aboutMe?.trim() || ""
+    const bioEdited = dirtyTabs.has("about") || bio !== initialAboutRef.current.trim()
+    if (bioEdited && bio && bio.length < 20) {
+      setError(`Bio must be at least 20 characters (currently ${bio.length} characters).`)
+      setActiveSection("about")
+      return
+    }
+    if (bioEdited && bio.length > 1000) {
+      setError(`Bio must not exceed 1000 characters (currently ${bio.length} characters).`)
+      setActiveSection("about")
+      return
+    }
+
     setLoading(true)
-
     try {
-      let payload = {}
-
-      switch (activeSection) {
-        case "personal":
-          payload = buildPersonalDetailsPayload(formData)
-          break
-        case "about": {
-          const bio = formData.aboutMe?.trim() || ""
-          if (bio && (bio.length < 50 || bio.length > 250)) {
-            setError(`Bio must be between 50 and 250 characters (currently ${bio.length} characters).`)
-            setLoading(false)
-            return
-          }
-          payload = { aboutMe: bio }
-          break
-        }
-        case "family":
-          payload = buildFamilyPayload(formData)
-          break
-        case "career":
-          payload = buildCareerEducationPayload(formData)
-          break
-        case "religion":
-          payload = buildReligionPayload(formData)
-          break
-        case "lifestyle":
-          payload = buildLifestylePayload(formData)
-          break
-        default:
-          payload = buildPersonalDetailsPayload(formData)
-      }
-
+      const payload = buildFullProfileUpdatePayload(formData)
       if (Object.keys(payload).length === 0) {
         setError("No changes to save")
         setLoading(false)
@@ -216,7 +333,7 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
       }
 
       await updateProfile(payload)
-      if (onSuccess) onSuccess()
+      if (onSuccess) await onSuccess()
       onClose()
     } catch (err) {
       console.error("Failed to update profile:", err)
@@ -254,6 +371,7 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
         <div className="px-5 py-2.5 bg-gray-50/70 border-b border-gray-100 shrink-0 flex items-center gap-1.5 overflow-x-auto [scrollbar-width:none]">
           {SECTIONS.map((sec) => {
             const isActive = activeSection === sec.id
+            const isDirty = dirtyTabs.has(sec.id)
             return (
               <button
                 key={sec.id}
@@ -262,13 +380,16 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
                   setActiveSection(sec.id)
                   setError(null)
                 }}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all cursor-pointer flex items-center gap-1.5 ${
                   isActive
                     ? "bg-[#842029] text-white shadow-xs scale-[1.02]"
                     : "bg-white text-gray-600 hover:bg-gray-100 hover:text-gray-900 border border-gray-200/70"
                 }`}
               >
                 {sec.label}
+                {isDirty && (
+                  <span className={`w-1.5 h-1.5 rounded-full ${isActive ? "bg-rose-200" : "bg-[#ED5463]"}`} />
+                )}
               </button>
             )
           })}
@@ -302,7 +423,7 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
                   <input
                     type="tel"
                     name="phone"
-                    placeholder="e.g. +919876543210"
+                    placeholder=""
                     value={formData.phone || ""}
                     onChange={handleChange}
                     className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029]"
@@ -352,12 +473,11 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
                     name="gender"
                     value={formData.gender || ""}
                     onChange={handleChange}
-                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029]"
+                    className="w-full border border-gray-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029] bg-white"
                   >
                     <option value="">-- Select Gender --</option>
                     <option value="male">Male</option>
                     <option value="female">Female</option>
-                    <option value="other">Other</option>
                   </select>
                 </div>
 
@@ -389,14 +509,32 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
 
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1.5">Time of Birth</label>
-                  <input
-                    type="text"
-                    name="timeOfBirth"
-                    placeholder="e.g. 09:30 AM"
-                    value={formData.timeOfBirth || ""}
-                    onChange={handleChange}
-                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029]"
-                  />
+                  <div className="flex gap-1.5">
+                    <input
+                      type="text"
+                      inputMode="numeric"
+                      placeholder="09:30"
+                      value={String(formData.timeOfBirth || "").replace(/\s*(AM|PM|am|pm)$/i, "").trim()}
+                      onChange={(e) => {
+                        const raw = e.target.value.replace(/[^0-9:]/g, "").slice(0, 5)
+                        const period = String(formData.timeOfBirth || "").match(/PM/i) ? "PM" : "AM"
+                        updateFormField("timeOfBirth", raw ? `${raw} ${period}` : "", "personal")
+                      }}
+                      className="flex-1 min-w-0 border border-gray-200 rounded-xl px-3 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029]"
+                    />
+                    <select
+                      value={String(formData.timeOfBirth || "").match(/PM/i) ? "PM" : "AM"}
+                      onChange={(e) => {
+                        const period = e.target.value
+                        const raw = String(formData.timeOfBirth || "").replace(/\s*(AM|PM|am|pm)$/i, "").trim()
+                        updateFormField("timeOfBirth", raw ? `${raw} ${period}` : "", "personal")
+                      }}
+                      className="w-18 border border-gray-200 rounded-xl px-2 py-2.5 text-xs font-semibold bg-white focus:outline-none focus:border-[#842029]"
+                    >
+                      <option value="AM">AM</option>
+                      <option value="PM">PM</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>
@@ -426,6 +564,8 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
                     <option value="divorced">Divorced</option>
                     <option value="widowed">Widowed</option>
                     <option value="awaiting_divorce">Awaiting Divorce</option>
+                    <option value="separated">Separated</option>
+                    <option value="annulled">Annulled</option>
                   </select>
                 </div>
 
@@ -490,21 +630,22 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
                   <span className={`text-[11px] font-semibold ${
                     (formData.aboutMe || "").length === 0 ? "text-gray-400" :
                     (formData.aboutMe || "").length < 50 ? "text-amber-600" :
-                    (formData.aboutMe || "").length > 250 ? "text-red-600" :
+                    (formData.aboutMe || "").length > 1000 ? "text-red-600" :
                     "text-emerald-600"
                   }`}>
-                    {(formData.aboutMe || "").length}/250 chars {(formData.aboutMe || "").length < 50 ? `(${50 - (formData.aboutMe || "").length} more needed)` : ""}
+                    {(formData.aboutMe || "").length}/1000 chars {(formData.aboutMe || "").length < 50 ? `(${50 - (formData.aboutMe || "").length} recommended)` : ""}
                   </span>
                 </div>
                 <p className="text-[11px] text-gray-500 mb-2">
-                  Share your values, background, personality, and life goals (50 - 250 characters).
+                  Share your values, background, personality, and life goals (50 - 1000 characters recommended).
                 </p>
               </div>
 
               <textarea
                 name="aboutMe"
                 rows={7}
-                placeholder="Write a warm, authentic summary about who you are, your passions, family background, and the kind of life partner you are looking for (50-250 chars)..."
+                maxLength={1000}
+                placeholder="e.g. Raised in a loving, respectful, and cherished environment, with elders and our traditions. I enjoy spending time with family and value honesty, independence, and mutual respect, and I believe in building a happy life through love and understanding."
                 value={formData.aboutMe || ""}
                 onChange={handleChange}
                 className="w-full border border-gray-200 rounded-2xl p-4 text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-[#842029]"
@@ -518,14 +659,17 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1.5">Mother Tongue</label>
-                  <input
-                    type="text"
+                  <select
                     name="motherTongue"
-                    placeholder="e.g. Hindi, Marathi, Telugu"
                     value={formData.motherTongue || ""}
                     onChange={handleChange}
-                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029]"
-                  />
+                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029] bg-white"
+                  >
+                    <option value="">-- Select Language --</option>
+                    {motherTongues.map((lang) => (
+                      <option key={lang} value={lang}>{lang}</option>
+                    ))}
+                  </select>
                 </div>
 
                 <div>
@@ -635,18 +779,16 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
           {/* 4. CAREER & EDUCATION */}
           {activeSection === "career" && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1.5">Highest Degree</label>
-                  <input
-                    type="text"
-                    name="education"
-                    placeholder="e.g. B.Tech, MBA, MBBS"
-                    value={formData.education || ""}
-                    onChange={handleChange}
-                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029]"
-                  />
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
+                <SelectWithOtherField
+                  label="Highest Education"
+                  value={formData.education || ""}
+                  presets={EDUCATION_PRESETS}
+                  placeholderSelect="Select Education"
+                  placeholderCustom="Specify your education..."
+                  resetKey={resetTick}
+                  onChange={(val) => updateFormField("education", val, "career")}
+                />
 
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1.5">Field of Study</label>
@@ -673,18 +815,16 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
                 />
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1.5">Occupation</label>
-                  <input
-                    type="text"
-                    name="occupation"
-                    placeholder="e.g. Software Engineer, Doctor"
-                    value={formData.occupation || ""}
-                    onChange={handleChange}
-                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029]"
-                  />
-                </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 items-start">
+                <SelectWithOtherField
+                  label="Occupation / Profession"
+                  value={formData.occupation || ""}
+                  presets={OCCUPATION_PRESETS}
+                  placeholderSelect="Select Occupation"
+                  placeholderCustom="Specify your occupation..."
+                  resetKey={resetTick}
+                  onChange={(val) => updateFormField("occupation", val, "career")}
+                />
 
                 <div>
                   <label className="block text-xs font-bold text-gray-700 mb-1.5">Company / Organization</label>
@@ -742,16 +882,16 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
           {/* 5. RELIGION & ASTROLOGY */}
           {activeSection === "religion" && (
             <div className="space-y-4">
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 items-end">
                 <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1.5">Mother Tongue / Language</label>
+                  <label className="block text-xs font-bold text-gray-700 mb-1.5">Mother Tongue</label>
                   <select
                     name="motherTongue"
                     value={formData.motherTongue || ""}
                     onChange={handleChange}
                     className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029] bg-white"
                   >
-                    <option value="" disabled hidden>Select Language</option>
+                    <option value="">Select Language</option>
                     {motherTongues.map((lang) => (
                       <option key={lang} value={lang}>{lang}</option>
                     ))}
@@ -773,24 +913,46 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
                   </select>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-bold text-gray-700 mb-1.5">Caste / Sub-caste</label>
+                <SelectWithOtherField
+                  label="Caste / Sub-caste"
+                  value={formData.caste === "No Preference" ? "" : (formData.caste || "")}
+                  presets={getCastesForLanguage(formData.motherTongue, false)}
+                  placeholderSelect="Select Caste"
+                  placeholderCustom="Write your caste / sub-caste..."
+                  resetKey={resetTick}
+                  externalCustomInput
+                  otherMode={casteOtherMode}
+                  onOtherModeChange={(isOther) => {
+                    setCasteOtherMode(isOther)
+                    if (isOther) setCustomCasteDraft("")
+                  }}
+                  onChange={(val) => updateFormField("caste", val, "religion")}
+                />
+              </div>
+
+              {casteOtherMode && (
+                <div className="flex gap-2">
                   <input
                     type="text"
-                    name="caste"
-                    list="caste-options"
-                    placeholder="e.g. Brahmin, Maratha, Reddy"
-                    value={formData.caste || ""}
-                    onChange={handleChange}
-                    className="w-full border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm focus:outline-none focus:border-[#842029]"
+                    placeholder="Write your caste / sub-caste..."
+                    value={customCasteDraft}
+                    onChange={(e) => {
+                      const nextVal = e.target.value
+                      setCustomCasteDraft(nextVal)
+                      updateFormField("caste", nextVal, "religion")
+                    }}
+                    className="flex-1 border border-gray-200 rounded-xl px-3.5 py-2 text-xs focus:outline-none focus:border-[#842029]"
                   />
-                  <datalist id="caste-options">
-                    {getCastesForLanguage(formData.motherTongue, false).map((caste) => (
-                      <option key={caste} value={caste} />
-                    ))}
-                  </datalist>
+                  <button
+                    type="button"
+                    onClick={() => updateFormField("caste", customCasteDraft.trim(), "religion")}
+                    disabled={!customCasteDraft.trim()}
+                    className="px-4 py-2 rounded-xl bg-gray-800 text-white text-xs font-semibold hover:bg-black disabled:opacity-40 cursor-pointer"
+                  >
+                    Add
+                  </button>
                 </div>
-              </div>
+              )}
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                 <div>

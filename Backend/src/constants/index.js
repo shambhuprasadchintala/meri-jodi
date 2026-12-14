@@ -37,6 +37,8 @@ export const MARITAL_STATUS = {
     DIVORCED: "divorced",
     WIDOWED: "widowed",
     AWAITING_DIVORCE: "awaiting_divorce",
+    SEPARATED: "separated",
+    ANNULLED: "annulled",
 }
 
 export const FAMILY_TYPE = {

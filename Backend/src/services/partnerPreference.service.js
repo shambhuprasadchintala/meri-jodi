@@ -1,10 +1,12 @@
 import { PartnerPreference } from "../models/PartnerPreference.js"
 import { Profile } from "../models/Profile.js"
+import { User } from "../models/User.js"
 
 const PREFERENCE_UPDATE_FIELDS = [
     "gender",
     "ageMin",
     "ageMax",
+    "motherTongue",
     "religion",
     "caste",
     "location",
@@ -78,9 +80,9 @@ class PartnerPreferenceService {
                 sanitized.maritalStatus = [sanitized.maritalStatus]
             }
             if (Array.isArray(sanitized.maritalStatus)) {
-                sanitized.maritalStatus = sanitized.maritalStatus.map((s) =>
-                    s === "never" ? "never_married" : s
-                )
+                sanitized.maritalStatus = sanitized.maritalStatus
+                    .map((s) => (s === "never" ? "never_married" : String(s || "").trim()))
+                    .filter(Boolean)
             }
         }
 
@@ -89,32 +91,38 @@ class PartnerPreferenceService {
             sanitized.willingToRelocate = sanitized.willingToRelocate === true || sanitized.willingToRelocate === "true"
         }
 
-        // Ensure gender is present for upserts (required field not enforced by $set)
-        if (!sanitized.gender) {
+        // Derive opposite gender from Profile / User whenever caller didn't send an explicit opposite gender
+        const profile = await Profile.findById(profileId)
+        let ownGender = String(profile?.gender || "").toLowerCase().trim()
+        if (!ownGender && profile?.userId) {
+            const ownerUser = await User.findById(profile.userId).select("gender")
+            if (ownerUser?.gender) ownGender = String(ownerUser.gender).toLowerCase().trim()
+        }
+
+        if (ownGender === "male") {
+            sanitized.gender = "female"
+        } else if (ownGender === "female") {
+            sanitized.gender = "male"
+        } else if (!sanitized.gender) {
             const existing = await PartnerPreference.findOne({ profileId })
-            if (existing && existing.gender) {
-                sanitized.gender = existing.gender
-            } else {
-                const profile = await Profile.findById(profileId)
-                if (profile && profile.gender) {
-                    sanitized.gender = profile.gender.toLowerCase() === "male" ? "female" : "male"
-                } else {
-                    sanitized.gender = "female"
-                }
-            }
+            sanitized.gender = existing?.gender || "female"
         }
 
         // Cross-validation: ageMin <= ageMax
         if (sanitized.ageMin !== undefined && sanitized.ageMax !== undefined) {
             if (Number(sanitized.ageMin) > Number(sanitized.ageMax)) {
-                throw new Error("Minimum age must be less than or equal to maximum age")
+                const err = new Error("Minimum age must be less than or equal to maximum age")
+                err.statusCode = 400
+                throw err
             }
         }
 
         // Cross-validation: heightMinCm <= heightMaxCm
         if (sanitized.heightMinCm !== undefined && sanitized.heightMaxCm !== undefined) {
             if (Number(sanitized.heightMinCm) > Number(sanitized.heightMaxCm)) {
-                throw new Error("Minimum height must be less than or equal to maximum height")
+                const err = new Error("Minimum height must be less than or equal to maximum height")
+                err.statusCode = 400
+                throw err
             }
         }
 

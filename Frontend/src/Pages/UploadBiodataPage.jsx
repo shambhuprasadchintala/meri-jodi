@@ -117,7 +117,7 @@ const UploadBiodataPage = () => {
         <div className="max-w-2xl">
           <div className="mb-8">
             <button
-              onClick={() => navigate("/complete-profile")}
+              onClick={() => navigate("/add-details")}
               className="text-sm text-[#ED5463] hover:text-[#D63E52] font-medium mb-6 flex items-center gap-1 transition-colors cursor-pointer"
             >
               ← Go Back

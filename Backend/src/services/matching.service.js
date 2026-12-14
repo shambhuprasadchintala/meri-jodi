@@ -1,9 +1,45 @@
-import mongoose from "mongoose"
 import { Profile } from "../models/Profile.js"
+import { User } from "../models/User.js"
 import { PartnerPreference } from "../models/PartnerPreference.js"
 import { Block } from "../models/Block.js"
 import { Interest } from "../models/Interest.js"
 import { PAGINATION_DEFAULTS } from "../constants/index.js"
+
+const NO_PREF_VALUES = new Set(["", "any", "no preference", "open to all"])
+const isOpenPreference = (val) => {
+    if (val === undefined || val === null) return true
+    return NO_PREF_VALUES.has(String(val).trim().toLowerCase())
+}
+
+const buildOppositeGenderQuery = (userGender, preferredGender) => {
+    const cleanOwn = String(userGender || "").toLowerCase().trim()
+    let targetGender = null
+    if (cleanOwn === "male") {
+        targetGender = "female"
+    } else if (cleanOwn === "female") {
+        targetGender = "male"
+    } else if (preferredGender) {
+        const cleanPref = String(preferredGender).toLowerCase().trim()
+        if (cleanPref === "male" || cleanPref === "female") {
+            targetGender = cleanPref
+        }
+    }
+
+    if (targetGender) {
+        return {
+            $in: [
+                targetGender,
+                targetGender.toUpperCase(),
+                targetGender.charAt(0).toUpperCase() + targetGender.slice(1),
+                new RegExp(`^${targetGender}$`, "i"),
+            ],
+        }
+    }
+    if (cleanOwn) {
+        return { $ne: cleanOwn }
+    }
+    return null
+}
 
 /**
  * Calculate age from date of birth
@@ -71,42 +107,35 @@ class MatchingService {
         // Gender filter - strictly enforce opposite gender matching: boy sees only girls, girl sees only boys
         let userGender = String(profile.gender || "").toLowerCase().trim()
         if (!userGender && profile.userId) {
-            const user = await User.findById(profile.userId)
+            const user = await User.findById(profile.userId).select("gender")
             if (user?.gender) userGender = String(user.gender).toLowerCase().trim()
         }
 
-        let targetGender = null
-        if (userGender === "male") {
-            targetGender = "female"
-        } else if (userGender === "female") {
-            targetGender = "male"
-        } else if (preferences?.gender) {
-            targetGender = String(preferences.gender).toLowerCase().trim()
+        const genderFilter = buildOppositeGenderQuery(userGender, preferences?.gender)
+        if (genderFilter) {
+            query.gender = genderFilter
         }
 
-        if (targetGender) {
-            query.gender = {
-                $in: [
-                    targetGender,
-                    targetGender.toUpperCase(),
-                    targetGender.charAt(0).toUpperCase() + targetGender.slice(1),
-                    new RegExp(`^${targetGender}$`, "i")
-                ]
-            }
-        } else if (userGender) {
-            query.gender = { $ne: userGender }
-        }
+        const andConditions = []
 
         // Apply preference filters
         if (preferences) {
-            if (preferences.religion && preferences.religion !== "Any" && preferences.religion !== "No Preference") {
+            if (!isOpenPreference(preferences.motherTongue)) {
+                query.motherTongue = new RegExp(`^${String(preferences.motherTongue).trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, "i")
+            }
+            if (!isOpenPreference(preferences.religion)) {
                 query.religion = preferences.religion
             }
-            if (preferences.caste && preferences.caste !== "No Preference" && preferences.caste !== "Any") {
+            if (!isOpenPreference(preferences.caste)) {
                 query.caste = preferences.caste
             }
             if (preferences.maritalStatus && preferences.maritalStatus.length > 0) {
-                query.maritalStatus = { $in: preferences.maritalStatus }
+                const normalizedStatuses = preferences.maritalStatus
+                    .map((s) => String(s || "").trim())
+                    .filter((s) => s && !isOpenPreference(s))
+                if (normalizedStatuses.length > 0) {
+                    query.maritalStatus = { $in: normalizedStatuses }
+                }
             }
             if (preferences.locations && preferences.locations.length > 0) {
                 const locRegexes = preferences.locations
@@ -114,52 +143,72 @@ class MatchingService {
                     .filter(Boolean)
                     .map((l) => new RegExp(l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"))
                 if (locRegexes.length > 0) {
-                    query.$or = [
-                        { "location.city": { $in: locRegexes } },
-                        { "location.state": { $in: locRegexes } },
-                    ]
+                    andConditions.push({
+                        $or: [
+                            { "location.city": { $in: locRegexes } },
+                            { "location.state": { $in: locRegexes } },
+                        ],
+                    })
                 }
             } else if (preferences.location) {
                 const locs = preferences.location.split(",").map((l) => l.trim()).filter(Boolean)
                 if (locs.length > 0) {
                     const locRegexes = locs.map((l) => new RegExp(l.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"))
-                    query.$or = [
-                        { "location.city": { $in: locRegexes } },
-                        { "location.state": { $in: locRegexes } },
-                    ]
+                    andConditions.push({
+                        $or: [
+                            { "location.city": { $in: locRegexes } },
+                            { "location.state": { $in: locRegexes } },
+                        ],
+                    })
                 }
             }
 
             // Age filter
             if (preferences.ageMin || preferences.ageMax) {
                 const now = new Date()
+                const dobCond = {}
                 if (preferences.ageMax) {
-                    query.dateOfBirth = {
-                        $gte: new Date(
-                            now.getFullYear() - preferences.ageMax,
-                            now.getMonth(),
-                            now.getDate()
-                        ),
-                    }
+                    dobCond.$gte = new Date(
+                        now.getFullYear() - preferences.ageMax,
+                        now.getMonth(),
+                        now.getDate()
+                    )
                 }
                 if (preferences.ageMin) {
-                    query.dateOfBirth = {
-                        ...query.dateOfBirth,
-                        $lte: new Date(
-                            now.getFullYear() - preferences.ageMin,
-                            now.getMonth(),
-                            now.getDate()
-                        ),
-                    }
+                    dobCond.$lte = new Date(
+                        now.getFullYear() - preferences.ageMin,
+                        now.getMonth(),
+                        now.getDate()
+                    )
+                }
+                if (Object.keys(dobCond).length > 0) {
+                    andConditions.push({
+                        $or: [
+                            { dateOfBirth: { $exists: false } },
+                            { dateOfBirth: null },
+                            { dateOfBirth: dobCond },
+                        ],
+                    })
                 }
             }
 
-            // Height filter
+            // Height filter (keep profiles without heightCm filled rather than silently excluding them)
             if (preferences.heightMinCm || preferences.heightMaxCm) {
-                query.heightCm = {}
-                if (preferences.heightMinCm) query.heightCm.$gte = preferences.heightMinCm
-                if (preferences.heightMaxCm) query.heightCm.$lte = preferences.heightMaxCm
+                const heightRange = {}
+                if (preferences.heightMinCm) heightRange.$gte = preferences.heightMinCm
+                if (preferences.heightMaxCm) heightRange.$lte = preferences.heightMaxCm
+                andConditions.push({
+                    $or: [
+                        { heightCm: { $exists: false } },
+                        { heightCm: null },
+                        { heightCm: heightRange },
+                    ],
+                })
             }
+        }
+
+        if (andConditions.length > 0) {
+            query.$and = andConditions
         }
 
         const skip = (page - 1) * limit
@@ -174,22 +223,13 @@ class MatchingService {
             Profile.countDocuments(query),
         ])
 
-        // Fallback: If 0 candidates found because user interacted with all, relax interest exclusion
+        // Fallback: If 0 candidates found, relax preference/interest constraints while strictly preserving opposite-gender and block guards
         if (allCandidates.length === 0) {
             const fallbackQuery = {
                 _id: { $ne: profileId, $nin: blockedIds },
             }
-            if (targetGender) {
-                fallbackQuery.gender = {
-                    $in: [
-                        targetGender,
-                        targetGender.toUpperCase(),
-                        targetGender.charAt(0).toUpperCase() + targetGender.slice(1),
-                        new RegExp(`^${targetGender}$`, "i")
-                    ]
-                }
-            } else if (userGender) {
-                fallbackQuery.gender = { $ne: userGender }
+            if (genderFilter) {
+                fallbackQuery.gender = genderFilter
             }
 
             const [fallbackCandidates, fallbackTotal] = await Promise.all([
@@ -268,9 +308,9 @@ class MatchingService {
 
         // Religion match (20 points)
         maxScore += 20
-        if (preferences?.religion === "Any" || preferences?.religion === "No Preference") {
+        if (isOpenPreference(preferences?.religion)) {
             score += 20
-        } else if (preferences?.religion && matchProfile.religion) {
+        } else if (matchProfile.religion) {
             if (preferences.religion.toLowerCase() === matchProfile.religion.toLowerCase()) score += 20
         } else if (userProfile.religion && matchProfile.religion && userProfile.religion.toLowerCase() === matchProfile.religion.toLowerCase()) {
             score += 15
@@ -280,9 +320,9 @@ class MatchingService {
 
         // Caste match (15 points)
         maxScore += 15
-        if (preferences?.caste === "No Preference" || preferences?.caste === "Any" || !preferences?.caste) {
+        if (isOpenPreference(preferences?.caste)) {
             score += 15 // No preference means free matching without caste constraints or penalty
-        } else if (preferences?.caste && matchProfile.caste) {
+        } else if (matchProfile.caste) {
             if (preferences.caste.toLowerCase() === matchProfile.caste.toLowerCase()) score += 15
             else score += 5
         } else if (userProfile.caste && matchProfile.caste && userProfile.caste.toLowerCase() === matchProfile.caste.toLowerCase()) {
@@ -330,9 +370,13 @@ class MatchingService {
 
         // Education match (10 points)
         maxScore += 10
-        if (preferences?.education && matchProfile.education?.highestDegree) {
-            if (preferences.education === matchProfile.education.highestDegree) {
+        if (isOpenPreference(preferences?.education)) {
+            score += 10
+        } else if (matchProfile.education?.highestDegree) {
+            if (preferences.education.toLowerCase() === matchProfile.education.highestDegree.toLowerCase()) {
                 score += 10
+            } else {
+                score += 4
             }
         } else {
             score += 5
@@ -340,20 +384,42 @@ class MatchingService {
 
         // Lifestyle / Diet match (10 points)
         maxScore += 10
-        if (preferences?.diet && matchProfile.lifestyle?.diet) {
-            if (preferences.diet === matchProfile.lifestyle.diet) score += 10
+        if (isOpenPreference(preferences?.diet)) {
+            score += 10
+        } else if (matchProfile.lifestyle?.diet) {
+            if (preferences.diet.toLowerCase() === matchProfile.lifestyle.diet.toLowerCase()) {
+                score += 10
+            } else {
+                score += 4
+            }
         } else {
             score += 5
         }
 
+        // Mother Tongue match (5 points)
+        maxScore += 5
+        if (isOpenPreference(preferences?.motherTongue)) {
+            score += 5
+        } else if (matchProfile.motherTongue) {
+            if (preferences.motherTongue.toLowerCase() === matchProfile.motherTongue.toLowerCase()) {
+                score += 5
+            } else {
+                score += 2
+            }
+        } else {
+            score += 2.5
+        }
+
         // Marital status match (10 points)
         maxScore += 10
-        if (preferences?.maritalStatus?.length > 0 && matchProfile.maritalStatus) {
+        if (!preferences?.maritalStatus?.length || preferences.maritalStatus.some((s) => isOpenPreference(s))) {
+            score += 10
+        } else if (matchProfile.maritalStatus) {
             if (preferences.maritalStatus.includes(matchProfile.maritalStatus)) {
                 score += 10
             }
         } else {
-            score += 8
+            score += 5
         }
 
         return Math.round((score / maxScore) * 100)

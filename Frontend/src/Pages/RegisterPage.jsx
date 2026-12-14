@@ -46,8 +46,8 @@ const RegisterPage = () => {
     setLoading(true)
     try {
       const data = await verifyOtp(phone, otpCode, name)
-      signIn(data.token, data.user)
-      navigate("/complete-profile")
+      signIn(data.token || data.accessToken, data.user, data.refreshToken)
+      navigate("/add-details")
     } catch (err) {
       setError(err.response?.data?.message || "OTP verification failed. Please try again.")
     } finally {

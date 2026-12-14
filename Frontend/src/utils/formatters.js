@@ -39,9 +39,9 @@ export const calculateAge = (dateOfBirth) => {
  */
 export const formatHeight = (heightCm) => {
     if (!heightCm) return null
-    const totalInches = Number(heightCm) / 2.54
+    const totalInches = Math.round(Number(heightCm) / 2.54)
     const feet = Math.floor(totalInches / 12)
-    const inches = Math.round(totalInches % 12)
+    const inches = totalInches % 12
     return `${feet}ft ${inches}in (${heightCm}cm)`
 }
 

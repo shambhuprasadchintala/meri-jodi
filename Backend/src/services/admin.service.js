@@ -13,6 +13,8 @@ import { Subscription } from "../models/Subscription.js"
 import { USER_STATUS, ROLES, NOTIFICATION_TYPE, PAGINATION_DEFAULTS } from "../constants/index.js"
 import { redisClient } from "../config/redis.js"
 import { revokeRefreshToken } from "../config/generateToken.js"
+import notificationService from "./notification.service.js"
+import profileService from "./profile.service.js"
 
 class AdminService {
     /**
@@ -299,8 +301,8 @@ class AdminService {
         // Invalidate Redis user cache
         await redisClient.del(`user:${userId}`)
 
-        // If banned, revoke refresh token sessions
-        if (status === USER_STATUS.BANNED) {
+        // If banned or inactive, revoke refresh token sessions
+        if (status === USER_STATUS.BANNED || status === USER_STATUS.INACTIVE) {
             await revokeRefreshToken(userId).catch(() => {})
         }
 
@@ -477,19 +479,8 @@ class AdminService {
             profile.lifestyle = { ...(profile.lifestyle?.toObject?.() || profile.lifestyle || {}), ...data.lifestyle }
         }
 
-        // Calculate profile completion percentage
-        let score = 0
-        if (profile.name) score += 10
-        if (profile.dateOfBirth) score += 10
-        if (profile.gender) score += 5
-        if (profile.religion && profile.caste) score += 15
-        if (profile.location?.city) score += 10
-        if (profile.education?.highestDegree) score += 10
-        if (profile.career?.occupation) score += 10
-        if (profile.aboutMe && profile.aboutMe.length > 20) score += 10
-        if (profile.family?.familyType || profile.family?.fatherOccupation) score += 10
-        if (profile.photos && profile.photos.length > 0) score += 10
-        profile.profileCompletionPct = Math.min(100, score)
+        // Calculate profile completion percentage via canonical formula
+        profile.profileCompletionPct = profileService._calculateCompletion(profile)
 
         profile.updatedAt = new Date()
         await profile.save()
@@ -645,6 +636,7 @@ class AdminService {
         admin.updatedAt = new Date()
 
         await admin.save()
+        await revokeRefreshToken(adminId).catch(() => {})
         await redisClient.del(`user:${adminId}`)
 
         return {
@@ -688,6 +680,7 @@ class AdminService {
         admin.updatedAt = new Date()
         await admin.save()
 
+        await revokeRefreshToken(adminId).catch(() => {})
         await redisClient.del(`user:${adminId}`)
 
         return { message: "Administrator password updated successfully" }
@@ -980,10 +973,10 @@ class AdminService {
 
         return {
             kpis: {
-                totalMembers: totalMembers > 0 ? totalMembers : 12842,
-                activeUsers: activeUsers > 0 ? activeUsers : 143,
-                subscriptions: subscriptions > 0 ? subscriptions : 80,
-                reportsFlagged: reportsFlagged > 0 ? reportsFlagged : 14,
+                totalMembers: totalMembers || 0,
+                activeUsers: activeUsers || 0,
+                subscriptions: subscriptions || 0,
+                reportsFlagged: reportsFlagged || 0,
             },
             users,
             pagination: {
@@ -1021,21 +1014,24 @@ class AdminService {
             }
         )
 
-        // Clear redis cache
+        // Revoke active sessions and clear redis cache
+        await revokeRefreshToken(userId).catch(() => {})
         await redisClient.del(`user:${userId}`)
 
         // Send System Notification to user
         try {
             const profile = await Profile.findOne({ userId })
             if (profile) {
-                await notificationService.create({
-                    recipientProfileId: profile._id,
-                    type: NOTIFICATION_TYPE.SYSTEM,
-                    title: "Profile Approved",
-                    message: "Congratulations! Your profile has been approved by the admin. You now have full access to browse and connect with matches.",
-                })
+                await notificationService.create(
+                    userId,
+                    NOTIFICATION_TYPE.SYSTEM,
+                    "Congratulations! Your profile has been approved by the admin. You now have full access to browse and connect with matches.",
+                    profile._id
+                )
             }
-        } catch (_) {}
+        } catch (notifyErr) {
+            console.warn("Approval notification creation skipped:", notifyErr.message)
+        }
 
         return {
             message: `User ${user.name} approved successfully.`,
@@ -1069,7 +1065,8 @@ class AdminService {
             }
         )
 
-        // Clear redis cache
+        // Revoke active sessions and clear redis cache
+        await revokeRefreshToken(userId).catch(() => {})
         await redisClient.del(`user:${userId}`)
 
         return {

@@ -17,6 +17,7 @@ const partnerPreferenceSchema = new Schema(
         },
         ageMin: { type: Number, min: 18, max: 80 },
         ageMax: { type: Number, min: 18, max: 80 },
+        motherTongue: String,
         religion: String,
         caste: String,
         location: String,

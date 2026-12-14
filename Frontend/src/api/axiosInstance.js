@@ -1,5 +1,6 @@
 import axios from "axios"
-import { API_BASE_URL, AUTH_BASE_URL, API_TIMEOUT_MS } from "./apiConfig"
+import { API_BASE_URL, API_TIMEOUT_MS } from "./apiConfig.js"
+import { refreshAccessToken, clearAuthSession } from "./tokenRefresh.js"
 
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
@@ -21,41 +22,31 @@ axiosInstance.interceptors.response.use(
     const originalRequest = error.config
     if (
       error.response?.status === 401 &&
+      originalRequest &&
       !originalRequest._retry &&
       !originalRequest.url?.includes("/auth/")
     ) {
       originalRequest._retry = true
       try {
-        const storedRefreshToken = localStorage.getItem("refreshToken")
-        const refreshRes = await axios.post(
-          `${AUTH_BASE_URL}/refresh`,
-          { refreshToken: storedRefreshToken },
-          { withCredentials: true, timeout: API_TIMEOUT_MS }
-        )
-        const newToken =
-          refreshRes.data?.data?.token ||
-          refreshRes.data?.data?.accessToken
-        const newRefreshToken = refreshRes.data?.data?.refreshToken
-
-        if (newToken) {
-          localStorage.setItem("token", newToken)
-          if (newRefreshToken) {
-            localStorage.setItem("refreshToken", newRefreshToken)
+        const newToken = await refreshAccessToken()
+        originalRequest.headers.Authorization = `Bearer ${newToken}`
+        return axiosInstance(originalRequest)
+      } catch (refreshErr) {
+        const refreshStatus = refreshErr?.response?.status
+        // Only force logout when the refresh token is rejected (401/403), not on transient network/wake errors
+        if (refreshStatus === 401 || refreshStatus === 403 || !refreshErr?.response) {
+          if (refreshStatus === 401 || refreshStatus === 403) {
+            clearAuthSession()
+            if (
+              typeof window !== "undefined" &&
+              window.location.pathname !== "/login" &&
+              window.location.pathname !== "/signup"
+            ) {
+              window.location.href = "/login"
+            }
           }
-          originalRequest.headers.Authorization = `Bearer ${newToken}`
-          return axiosInstance(originalRequest)
         }
-      } catch (_refreshErr) {
-        localStorage.removeItem("token")
-        localStorage.removeItem("refreshToken")
-        window.dispatchEvent(new CustomEvent("auth:logout"))
-        if (
-          typeof window !== "undefined" &&
-          window.location.pathname !== "/login" &&
-          window.location.pathname !== "/signup"
-        ) {
-          window.location.href = "/login"
-        }
+        return Promise.reject(refreshErr)
       }
     }
     return Promise.reject(error)

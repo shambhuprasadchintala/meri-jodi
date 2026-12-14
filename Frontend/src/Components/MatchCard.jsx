@@ -8,7 +8,7 @@ export default function MatchCard({
     fallbackPhoto,
     name,
     age,
-    match = 84,
+    match = null,
     location,
     education,
     occupation,

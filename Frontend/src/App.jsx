@@ -23,6 +23,7 @@ import NotificationsPage from "./Pages/NotificationsPage.jsx";
 import SettingsPage from "./Pages/SettingsPage.jsx";
 import { AdminApp, AdminLogin, AdminProtectedRoute } from "./Admin";
 import NotFoundPage from "./Pages/NotFoundPage.jsx";
+import LegalPage from "./Pages/LegalPage.jsx";
 import ErrorBoundary from "./Components/ErrorBoundary.jsx";
 import { ToastProvider } from "./context/ToastContext.jsx";
 
@@ -42,6 +43,12 @@ function App() {
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/terms" element={<LegalPage docKey="terms" />} />
+          <Route path="/terms-of-use" element={<LegalPage docKey="terms" />} />
+          <Route path="/privacy" element={<LegalPage docKey="privacy" />} />
+          <Route path="/privacy-policy" element={<LegalPage docKey="privacy" />} />
+          <Route path="/grievance" element={<LegalPage docKey="grievance" />} />
+          <Route path="/grievance-redressal" element={<LegalPage docKey="grievance" />} />
 
           {/* Protected Routes */}
           <Route

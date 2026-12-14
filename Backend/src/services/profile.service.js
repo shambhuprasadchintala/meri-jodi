@@ -1,10 +1,11 @@
 import mongoose from "mongoose"
 import { Profile } from "../models/Profile.js"
 import { User } from "../models/User.js"
+import { Block } from "../models/Block.js"
 import { ProfileView } from "../models/ProfileView.js"
 import { redisClient } from "../config/redis.js"
 import notificationService from "./notification.service.js"
-import { PAGINATION_DEFAULTS } from "../constants/index.js"
+import { PAGINATION_DEFAULTS, NOTIFICATION_TYPE } from "../constants/index.js"
 
 const PROFILE_CREATE_FIELDS = [
     "name",
@@ -86,8 +87,8 @@ class ProfileService {
         if (normalized.birthTiming && !normalized.timeOfBirth) normalized.timeOfBirth = normalized.birthTiming
         if (normalized.birthTime && !normalized.timeOfBirth) normalized.timeOfBirth = normalized.birthTime
         if (normalized.time_of_birth && !normalized.timeOfBirth) normalized.timeOfBirth = normalized.time_of_birth
-        if (normalized.about && !normalized.aboutMe) normalized.aboutMe = normalized.about
-        if (normalized.hobbies && !normalized.hobbiesAndInterests) normalized.hobbiesAndInterests = normalized.hobbies
+        if (normalized.about !== undefined && normalized.aboutMe === undefined) normalized.aboutMe = normalized.about
+        if (normalized.hobbies !== undefined && normalized.hobbiesAndInterests === undefined) normalized.hobbiesAndInterests = normalized.hobbies
 
         // Normalize flattened subdocuments
         if (typeof normalized.education === "string") {
@@ -292,79 +293,124 @@ class ProfileService {
             }
         }
 
-        // Build atomic $set object with dot-notation for nested fields to prevent field obliteration
+        // Build atomic $set and $unset objects for nested fields to preserve untouched subfields while allowing intentional clearing
+        const ENUM_UNSET_KEYS = new Set([
+            "family.familyAffluence",
+            "family.familyType",
+            "family.familyValues",
+            "maritalStatus",
+            "gender",
+            "createdBy",
+        ])
+        const NUMERIC_OR_DATE_UNSET_KEYS = new Set([
+            "education.graduationYear",
+            "heightCm",
+            "dateOfBirth",
+            "family.numBrothers",
+            "family.numSisters",
+            "termsAgreedAt",
+        ])
         const updateSet = {}
+        const updateUnset = {}
+
         for (const [key, val] of Object.entries(sanitized)) {
-            if (val === undefined || val === null) continue
+            if (val === undefined) continue
+            if (val === null) {
+                if (NUMERIC_OR_DATE_UNSET_KEYS.has(key) || ENUM_UNSET_KEYS.has(key)) {
+                    updateUnset[key] = ""
+                } else {
+                    updateSet[key] = ""
+                }
+                continue
+            }
 
             if (["location", "education", "career", "family", "lifestyle"].includes(key) && val && typeof val === "object" && !Array.isArray(val)) {
                 for (let [subKey, subVal] of Object.entries(val)) {
-                    if (subVal === undefined || subVal === null) continue
+                    if (subVal === undefined) continue
+                    const dotKey = `${key}.${subKey}`
+                    if (subVal === null) {
+                        if (ENUM_UNSET_KEYS.has(dotKey) || NUMERIC_OR_DATE_UNSET_KEYS.has(dotKey)) {
+                            updateUnset[dotKey] = ""
+                        } else {
+                            updateSet[dotKey] = ""
+                        }
+                        continue
+                    }
+
                     if (typeof subVal === "string") {
                         subVal = subVal.trim()
-                        if (subVal === "") continue
+                        if (subVal === "") {
+                            if (ENUM_UNSET_KEYS.has(dotKey) || NUMERIC_OR_DATE_UNSET_KEYS.has(dotKey)) {
+                                updateUnset[dotKey] = ""
+                            } else {
+                                updateSet[dotKey] = ""
+                            }
+                            continue
+                        }
                     }
 
                     // Normalize nested enum & numeric fields
                     if (key === "family") {
                         if (subKey === "familyAffluence") {
-                            if (!subVal) continue
                             if (subVal === "middle_class") subVal = "middle"
                             else if (subVal === "upper_middle_class") subVal = "upper_middle"
                             else if (subVal === "rich_affluent") subVal = "affluent"
                             else if (subVal === "lower_middle_class") subVal = "lower_middle"
                         }
-                        if (subKey === "familyType") {
-                            if (!subVal) continue
-                            if (subVal === "other") subVal = "extended"
+                        if (subKey === "familyType" && subVal === "other") {
+                            subVal = "extended"
                         }
-                        if (subKey === "familyValues" && !subVal) continue
                         if (subKey === "numBrothers" || subKey === "numSisters") {
-                            subVal = (subVal === "" || subVal === null) ? 0 : Number(subVal) || 0
+                            subVal = Number(subVal) || 0
                         }
-                    } else if (key === "education") {
-                        if (subKey === "graduationYear") {
-                            if (!subVal) continue
-                            subVal = Number(subVal)
-                            if (isNaN(subVal)) continue
-                        }
+                    } else if (key === "education" && subKey === "graduationYear") {
+                        subVal = Number(subVal)
+                        if (isNaN(subVal)) continue
                     } else if (key === "location" && subKey === "willingToRelocate") {
                         subVal = subVal === true || subVal === "true"
-                    } else if (key === "lifestyle") {
-                        if (subKey === "smoking" || subKey === "drinking") {
-                            subVal = subVal === true || subVal === "true"
-                        }
+                    } else if (key === "lifestyle" && (subKey === "smoking" || subKey === "drinking")) {
+                        subVal = subVal === true || subVal === "true"
                     }
 
-                    updateSet[`${key}.${subKey}`] = subVal
+                    updateSet[dotKey] = subVal
                 }
             } else {
                 let topVal = val
                 if (typeof topVal === "string") {
                     topVal = topVal.trim()
-                    if (topVal === "" && ["maritalStatus", "gender", "createdBy", "religion", "caste", "gotham", "rashi", "nakshtra"].includes(key)) {
+                    if (topVal === "") {
+                        if (ENUM_UNSET_KEYS.has(key) || NUMERIC_OR_DATE_UNSET_KEYS.has(key)) {
+                            updateUnset[key] = ""
+                        } else {
+                            updateSet[key] = ""
+                        }
                         continue
                     }
                     if (key === "maritalStatus") {
-                        if (topVal === "never" || topVal.toLowerCase() === "never married") {
-                            topVal = "never_married"
-                        }
+                        const normalizedMs = topVal.toLowerCase().replace(/[\s-]+/g, "_")
+                        topVal = normalizedMs === "never" ? "never_married" : normalizedMs
                     }
                     if (key === "gender") {
                         topVal = topVal.toLowerCase()
                     }
                 }
-                if (topVal !== undefined && topVal !== "") {
+                if (topVal !== undefined) {
                     updateSet[key] = topVal
                 }
             }
         }
 
-        const profile = await Profile.findOneAndUpdate(
-            { userId },
-            { $set: updateSet },
-            { returnDocument: "after", runValidators: false }
-        ).populate("userId", "name email phone avatar")
+        const updatePayload = {}
+        if (Object.keys(updateSet).length > 0) updatePayload.$set = updateSet
+        if (Object.keys(updateUnset).length > 0) updatePayload.$unset = updateUnset
+
+        const profile = Object.keys(updatePayload).length > 0
+            ? await Profile.findOneAndUpdate(
+                  { userId },
+                  updatePayload,
+                  { returnDocument: "after", runValidators: false }
+              ).populate("userId", "name email phone avatar")
+            : await Profile.findOne({ userId }).populate("userId", "name email phone avatar")
 
         if (profile) {
             const completion = this._calculateCompletion(profile)
@@ -385,7 +431,9 @@ class ProfileService {
     async search(filters = {}, options = {}) {
         // Cross-validation: minAge <= maxAge
         if (filters.minAge && filters.maxAge && Number(filters.minAge) > Number(filters.maxAge)) {
-            throw new Error("Minimum age must be less than or equal to maximum age")
+            const err = new Error("Minimum age must be less than or equal to maximum age")
+            err.statusCode = 400
+            throw err
         }
 
         const page = options.page || PAGINATION_DEFAULTS.PAGE
@@ -429,9 +477,39 @@ class ProfileService {
             }
         }
 
-        // Exclude user's own profile
+        // Exclude user's own profile, blocked profiles, and strictly enforce opposite-gender matching
         if (options.excludeUserId) {
             query.userId = { $ne: options.excludeUserId }
+            const [callerProfile, callerUser] = await Promise.all([
+                Profile.findOne({ userId: options.excludeUserId }).select("_id gender"),
+                User.findById(options.excludeUserId).select("gender"),
+            ])
+            const callerGender = String(callerProfile?.gender || callerUser?.gender || "")
+                .toLowerCase()
+                .trim()
+
+            if (callerGender === "male") {
+                query.gender = { $regex: /^female$/i }
+            } else if (callerGender === "female") {
+                query.gender = { $regex: /^male$/i }
+            }
+
+            if (callerProfile?._id) {
+                const blocked = await Block.find({
+                    $or: [
+                        { blockerProfileId: callerProfile._id },
+                        { blockedProfileId: callerProfile._id },
+                    ],
+                })
+                const blockedIds = blocked.map((b) =>
+                    String(b.blockerProfileId) === String(callerProfile._id)
+                        ? b.blockedProfileId
+                        : b.blockerProfileId
+                )
+                if (blockedIds.length > 0) {
+                    query._id = { $nin: blockedIds }
+                }
+            }
         }
 
         const [profiles, total] = await Promise.all([
@@ -448,6 +526,8 @@ class ProfileService {
             profiles: profiles.map((p) => ({
                 ...p,
                 name: p.name || p.userId?.name || "MeriJodi Member",
+                isPhotoHidden: Boolean(p.isPhotoHidden),
+                photos: p.isPhotoHidden ? [] : p.photos,
             })),
             pagination: {
                 page,
@@ -494,19 +574,32 @@ class ProfileService {
     _calculateCompletion(profile) {
         if (!profile) return 0
 
+        const hasFamily = Boolean(
+            profile.family?.fatherOccupation ||
+                profile.family?.motherOccupation ||
+                profile.family?.familyType ||
+                profile.family?.familyValues ||
+                profile.family?.familyLocation
+        )
+        const hasHobbies =
+            Array.isArray(profile.hobbiesAndInterests) && profile.hobbiesAndInterests.length > 0
+
         const checks = [
-            { check: Boolean(profile.name || (typeof profile.userId === "object" && profile.userId?.name)), weight: 8 },
-            { check: Boolean(profile.dateOfBirth), weight: 8 },
-            { check: Boolean(profile.gender), weight: 8 },
-            { check: Boolean(profile.location?.city), weight: 8 },
-            { check: Boolean(profile.religion), weight: 8 },
-            { check: Boolean(profile.motherTongue), weight: 8 },
+            { check: Boolean(profile.name || (typeof profile.userId === "object" && profile.userId?.name)), weight: 6 },
+            { check: Boolean(profile.dateOfBirth), weight: 6 },
+            { check: Boolean(profile.gender), weight: 6 },
+            { check: Boolean(profile.location?.city), weight: 7 },
+            { check: Boolean(profile.heightCm), weight: 5 },
+            { check: Boolean(profile.religion), weight: 7 },
+            { check: Boolean(profile.motherTongue), weight: 7 },
+            { check: Boolean(profile.maritalStatus), weight: 6 },
             { check: Boolean(profile.education?.highestDegree), weight: 8 },
             { check: Boolean(profile.career?.occupation), weight: 8 },
-            { check: Boolean(profile.career?.annualIncome), weight: 8 },
-            { check: Boolean(profile.maritalStatus), weight: 8 },
-            { check: Boolean(profile.photos && profile.photos.length > 0), weight: 10 },
-            { check: Boolean(profile.aboutMe && profile.aboutMe.trim().length >= 20), weight: 10 },
+            { check: Boolean(profile.career?.annualIncome), weight: 6 },
+            { check: hasFamily, weight: 7 },
+            { check: hasHobbies, weight: 5 },
+            { check: Boolean(profile.aboutMe && profile.aboutMe.trim().length >= 20), weight: 8 },
+            { check: Boolean(profile.photos && profile.photos.length > 0), weight: 8 },
         ]
 
         let score = 0
@@ -551,7 +644,7 @@ class ProfileService {
                 if (!existing || !existing.lastViewedAt || existing.lastViewedAt < sixHoursAgo) {
                     await notificationService.create(
                         targetProfile.userId,
-                        "profile_viewed",
+                        NOTIFICATION_TYPE.PROFILE_VIEW,
                         `${viewerProfile.name || "A verified member"} viewed your profile.`,
                         viewerProfile._id
                     ).catch(() => {})

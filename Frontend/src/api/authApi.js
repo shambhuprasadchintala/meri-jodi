@@ -1,5 +1,6 @@
 import axios from "axios"
-import { AUTH_BASE_URL, API_TIMEOUT_MS } from "./apiConfig"
+import { AUTH_BASE_URL, API_TIMEOUT_MS } from "./apiConfig.js"
+import { refreshAccessToken, clearAuthSession } from "./tokenRefresh.js"
 
 const unwrap = (response) => response.data?.data ?? response.data
 
@@ -19,13 +20,14 @@ authApi.interceptors.request.use((config) => {
     return config
 })
 
-// Auto-refresh token interceptor on 401
+// Single-flight auto-refresh token interceptor on 401
 authApi.interceptors.response.use(
     (response) => response,
     async (error) => {
         const originalRequest = error.config
         if (
             error.response?.status === 401 &&
+            originalRequest &&
             !originalRequest._retry &&
             !originalRequest.url?.includes("/login") &&
             !originalRequest.url?.includes("/register") &&
@@ -33,22 +35,15 @@ authApi.interceptors.response.use(
         ) {
             originalRequest._retry = true
             try {
-                const storedRefreshToken = localStorage.getItem("refreshToken")
-                const refreshRes = await authApi.post("/refresh", { refreshToken: storedRefreshToken })
-                const newToken = refreshRes.data?.data?.token || refreshRes.data?.data?.accessToken
-                const newRefreshToken = refreshRes.data?.data?.refreshToken
-                if (newToken) {
-                    localStorage.setItem("token", newToken)
-                    if (newRefreshToken) {
-                        localStorage.setItem("refreshToken", newRefreshToken)
-                    }
-                    originalRequest.headers.Authorization = `Bearer ${newToken}`
-                    return authApi(originalRequest)
+                const newToken = await refreshAccessToken()
+                originalRequest.headers.Authorization = `Bearer ${newToken}`
+                return authApi(originalRequest)
+            } catch (refreshErr) {
+                const refreshStatus = refreshErr?.response?.status
+                if (refreshStatus === 401 || refreshStatus === 403) {
+                    clearAuthSession()
                 }
-            } catch (_refreshErr) {
-                localStorage.removeItem("token")
-                localStorage.removeItem("refreshToken")
-                window.dispatchEvent(new CustomEvent("auth:logout"))
+                return Promise.reject(refreshErr)
             }
         }
         return Promise.reject(error)

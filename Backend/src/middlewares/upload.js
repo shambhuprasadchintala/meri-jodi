@@ -1,28 +1,29 @@
 import multer from "multer"
-import { CloudinaryStorage } from "multer-storage-cloudinary-v2"
-import cloudinary from "../config/cloudinary.js"
 
 const ALLOWED_FORMATS = ["jpg", "jpeg", "png", "webp", "gif"]
+const ALLOWED_MIME_TYPES = [
+    "image/jpeg",
+    "image/jpg",
+    "image/pjpeg",
+    "image/png",
+    "image/webp",
+    "image/gif",
+]
 const MAX_FILE_SIZE = 5 * 1024 * 1024 // 5MB
 
-const storage = new CloudinaryStorage({
-    cloudinary,
-    params: {
-        folder: "merijodi/profile-photos",
-        allowed_formats: ALLOWED_FORMATS,
-        transformation: [
-            { width: 800, height: 800, crop: "limit", quality: "auto" },
-        ],
-        public_id: (req, file) => {
-            const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`
-            return `profile-${uniqueSuffix}`
-        },
-    },
-})
+// Use memory storage and stream directly to Cloudinary v2 via uploadStreamFromBuffer
+const storage = multer.memoryStorage()
 
 const fileFilter = (req, file, cb) => {
-    const ext = file.originalname.split(".").pop().toLowerCase()
-    if (ALLOWED_FORMATS.includes(ext)) {
+    const ext = file.originalname?.includes(".")
+        ? file.originalname.split(".").pop().toLowerCase()
+        : ""
+    const mime = String(file.mimetype || "").toLowerCase()
+    if (mime && !mime.startsWith("image/")) {
+        cb(new Error(`Only ${ALLOWED_FORMATS.join(", ")} formats are allowed`), false)
+        return
+    }
+    if (ALLOWED_FORMATS.includes(ext) || (!ext && ALLOWED_MIME_TYPES.includes(mime)) || ALLOWED_MIME_TYPES.includes(mime)) {
         cb(null, true)
     } else {
         cb(new Error(`Only ${ALLOWED_FORMATS.join(", ")} formats are allowed`), false)
@@ -66,7 +67,6 @@ export const handleUploadError = (err, req, res, next) => {
             message: err.message,
         })
     }
-    // Handle file filter errors (plain Error from cb(err))
     if (err && err.message && err.message.includes("formats are allowed")) {
         return res.status(400).json({
             success: false,

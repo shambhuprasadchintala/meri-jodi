@@ -63,7 +63,7 @@ const _config = {
 
     rateLimit: {
         windowMs: 15 * 60 * 1000,
-        max: process.env.NODE_ENV === "production" ? 60 : 1000,
+        max: process.env.NODE_ENV === "production" ? 600 : 1000,
     },
 
     security: {
@@ -89,7 +89,7 @@ const _config = {
                     ]
                     : []),
             ].filter(Boolean),
-            allowedMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+            allowedMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
             allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],
             exposedHeaders: ["Content-Length", "X-Rate-Limit"],
             credentials: true,

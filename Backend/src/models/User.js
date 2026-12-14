@@ -49,6 +49,16 @@ const userSchema = new Schema(
         approvalNotes: String,
         otp: { type: String, select: false },
         otpExpiresAt: { type: Date, select: false },
+        refreshTokenHashes: {
+            type: [
+                {
+                    tokenHash: { type: String, required: true },
+                    expiresAt: { type: Date, required: true },
+                },
+            ],
+            select: false,
+            default: [],
+        },
         lastLogin: Date,
     },
     { timestamps: true }

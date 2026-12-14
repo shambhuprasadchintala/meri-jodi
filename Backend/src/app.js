@@ -25,17 +25,18 @@ const setupApp = () => {
         app.set("trust proxy", 1)
     }
 
+    app.use(helmetMiddleware)
+    app.use(corsMiddleware)
+
     const limiter = rateLimit({
         windowMs: config.rateLimit.windowMs,
         max: config.rateLimit.max,
+        skip: (req) => req.method === "OPTIONS",
         standardHeaders: true,
         legacyHeaders: false,
         message: { success: false, message: "Too many requests, please try again later" },
     })
     app.use(limiter)
-
-    app.use(helmetMiddleware)
-    app.use(corsMiddleware)
     app.use(cookieParser())
     app.use(requestId)
 

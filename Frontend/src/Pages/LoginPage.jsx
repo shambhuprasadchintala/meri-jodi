@@ -52,7 +52,7 @@ const LoginPage = () => {
                     setShowPhoneModal(true)
                 } else {
                     if (data.isNewUser || !data.isProfileComplete) {
-                        navigate("/complete-profile")
+                        navigate("/add-details")
                     } else {
                         navigate("/home")
                     }
@@ -81,7 +81,7 @@ const LoginPage = () => {
         setShowPhoneModal(false)
         updateUser(updatedUser)
         if (pendingGoogleData?.isNewUser || !pendingGoogleData?.isProfileComplete) {
-            navigate("/complete-profile")
+            navigate("/add-details")
         } else {
             navigate("/home")
         }
@@ -115,7 +115,13 @@ const LoginPage = () => {
             signIn(data.token || data.accessToken, data.user, data.refreshToken)
             navigate("/home")
         } catch (err) {
-            setError(err.response?.data?.message || "Invalid credentials. Please check your email and password.")
+            if (!err.response) {
+                setError("Unable to reach the server (it may be waking up). Please try again in a few seconds.")
+            } else if (err.response.status === 429) {
+                setError("Too many sign-in attempts. Please wait a minute and try again.")
+            } else {
+                setError(err.response?.data?.message || "Invalid credentials. Please check your email and password.")
+            }
         } finally {
             setLoading(false)
         }
@@ -131,10 +137,7 @@ const LoginPage = () => {
                     className="absolute inset-0 w-full h-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/60" />
-                <div className="relative z-10 flex items-center gap-3">
-                    <img src={logo} alt="MeriJodi" className="h-10 bg-white/95 p-1.5 rounded-xl shadow-xs" />
-                </div>
-                <div className="relative z-10 my-auto max-w-md text-white">
+                <div className="relative z-10 mt-auto mb-auto max-w-md text-white">
                     <span className="inline-block px-3 py-1 bg-white/20 backdrop-blur-xs text-white text-xs font-semibold rounded-full mb-4 border border-white/30">
                         Secure &amp; Verified Matches
                     </span>
@@ -153,10 +156,10 @@ const LoginPage = () => {
             {/* Right Form Section */}
             <div className="w-full lg:w-7/12 flex flex-col justify-center items-center px-4 sm:px-8 md:px-16 py-8 sm:py-12">
                 <div className="w-full max-w-md">
-                    {/* Mobile Logo */}
-                    <div className="lg:hidden mb-8 text-center">
-                        <img src={logo} alt="MeriJodi" className="h-9 mx-auto mb-2" />
-                        <p className="text-xs text-[#6B7280]">Where Beautiful Stories Begin</p>
+                    {/* Brand Logo above Welcome Back heading */}
+                    <div className="mb-5 text-center lg:text-left">
+                        <img src={logo} alt="MeriJodi" className="h-10 sm:h-11 w-auto object-contain mx-auto lg:mx-0 mb-2" />
+                        <p className="lg:hidden text-xs text-[#6B7280]">Where Beautiful Stories Begin</p>
                     </div>
 
                     <div>

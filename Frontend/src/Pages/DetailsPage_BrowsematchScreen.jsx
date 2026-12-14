@@ -25,7 +25,7 @@ import { getProfileById } from "../api/matchingApi"
 import { sendInterest, getSentInterests, getReceivedInterests } from "../api/interestApi"
 import { toggleShortlist, getShortlistedProfiles } from "../api/shortlistApi"
 
-import { formatMaskedSurname } from "../utils/formatters"
+import { formatMaskedSurname, formatHeight } from "../utils/formatters"
 
 const calculateAge = (dateOfBirth) => {
     if (!dateOfBirth) return null
@@ -39,14 +39,6 @@ const formatDate = (dateOfBirth) => {
     const dob = new Date(dateOfBirth)
     if (Number.isNaN(dob.getTime())) return null
     return dob.toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" })
-}
-
-const formatHeight = (heightCm) => {
-    if (!heightCm) return null
-    const totalInches = heightCm / 2.54
-    const feet = Math.floor(totalInches / 12)
-    const inches = Math.round(totalInches % 12)
-    return `${feet}ft ${inches}in (${heightCm}cm)`
 }
 
 const formatSiblings = (numBrothers, numSisters) => {
@@ -287,7 +279,7 @@ export default function DetailsPage_BrowsematchScreen() {
                 isOpen={showBlockReportModal}
                 onClose={() => setShowBlockReportModal(false)}
                 targetProfile={profile}
-                onActionSuccess={handleBlockReportSuccess}
+                onSuccess={handleBlockReportSuccess}
             />
 
             <main className="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
@@ -443,7 +435,7 @@ export default function DetailsPage_BrowsematchScreen() {
                             </button>
                             <button
                                 onClick={() => setShowBlockReportModal(true)}
-                                title="Block or Report Member"
+                                title="Report / Grievance or Block Member"
                                 className="w-11 h-11 rounded-full border border-gray-200 text-gray-400 hover:text-red-600 hover:bg-red-50 transition-all flex items-center justify-center"
                             >
                                 <Ban size={18} />
@@ -453,7 +445,7 @@ export default function DetailsPage_BrowsematchScreen() {
                         {/* About Section */}
                         <div className="bg-white rounded-3xl p-6 sm:p-8 border border-gray-100 shadow-xs space-y-4">
                             <h2 className="text-xl sm:text-2xl font-bold font-serif text-[#640515]">
-                                About {name.split(" ")[0]}
+                                About {maskedName.split(" ")[0]}
                             </h2>
                             <p className="text-xs sm:text-sm text-gray-700 leading-relaxed">
                                 {profile.aboutMe || "No detailed description provided by this member."}
@@ -589,22 +581,6 @@ export default function DetailsPage_BrowsematchScreen() {
             </main>
 
             <Footer />
-
-            {/* Modals */}
-            <ConfirmInterestModal
-                isOpen={showInterestModal}
-                profileName={name}
-                profileImage={photoUrl}
-                onClose={() => setShowInterestModal(false)}
-                onConfirm={handleSendInterest}
-            />
-
-            <BlockReportModal
-                isOpen={showBlockReportModal}
-                targetProfile={profile}
-                onClose={() => setShowBlockReportModal(false)}
-                onSuccess={handleBlockReportSuccess}
-            />
         </div>
     )
 }

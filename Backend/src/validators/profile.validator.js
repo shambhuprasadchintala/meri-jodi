@@ -11,6 +11,8 @@ const createdByValues = Object.values(PROFILE_CREATED_BY)
 const sanitizeGender = (val) => {
     if (!val || typeof val !== "string") return undefined
     const s = val.trim().toLowerCase()
+    if (s.includes("female") || s === "bride") return "female"
+    if (s.includes("male") || s === "bridegroom") return "male"
     return genderValues.includes(s) ? s : undefined
 }
 const sanitizeMaritalStatus = (val) => {

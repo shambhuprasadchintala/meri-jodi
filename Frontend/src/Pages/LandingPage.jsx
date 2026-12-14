@@ -5,6 +5,7 @@ import Banner from "../Components/Banner";
 // [COMMENTED OUT: AI MATCHMAKING COMPONENT]
 // import AIMatchmaking from "../Components/AIMatchmaking";
 import WhyChooseUs from "../Components/Whychooseus";
+import AboutUs from "../Components/AboutUs";
 import SuccessStories from "../Components/SuccessStories";
 import FQA from "../Components/FQA";
 import Footer from "../Components/Footer";
@@ -35,6 +36,7 @@ const LandingPage = () => {
         {/* [COMMENTED OUT: AI MATCHMAKING SECTION] */}
         {/* <AIMatchmaking /> */}
         <WhyChooseUs />
+        <AboutUs />
         <SuccessStories />
         <FQA />
         <Footer />

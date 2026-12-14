@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import { sendOtp } from "../api/authApi"
 import bannerimg1 from "../assets/bannerimg1.jpg"
 import star from "../assets/star.svg"
@@ -95,9 +95,9 @@ const Banner = () => {
               <div className="text-center text-xs text-gray-500 leading-relaxed">
                 By clicking register now for free, I agree to the
                 <div>
-                  <span className="underline px-1">T&C</span>
+                  <Link to="/terms" className="underline px-1 hover:text-[#842029]">Terms of Use</Link>
                   and
-                  <span className="underline px-1">Privacy Policy.</span>
+                  <Link to="/privacy" className="underline px-1 hover:text-[#842029]">Privacy Policy</Link>.
                 </div>
               </div>
             </div>

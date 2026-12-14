@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react"
 import { Shield, Key, Ban, ChevronRight, LogOut, CheckCircle, FileText, Upload, AlertCircle, Eye, EyeOff, Phone, Smartphone, Check, Send } from "lucide-react"
-import { useNavigate } from "react-router-dom"
+import { Link, useNavigate } from "react-router-dom"
 import Navbar from "../Components/Navbar"
 import Footer from "../Components/Footer"
 import { useAuth } from "../context/AuthContext"
@@ -262,10 +262,10 @@ export default function SettingsPage() {
                             </div>
                         </div>
 
-                        {/* Support Card */}
+                        {/* Support & Grievance Card */}
                         <div className="mt-4 bg-white rounded-2xl shadow-sm border border-rose-100 p-4.5 text-xs text-gray-600">
-                            <p className="font-bold text-gray-900 text-sm mb-1 text-[#842029]">Need Help or Support?</p>
-                            <p className="text-gray-500 mb-3">Our support team is available to assist you with profile and account inquiries.</p>
+                            <p className="font-bold text-sm mb-1 text-[#842029]">Help, Support &amp; Grievance</p>
+                            <p className="text-gray-500 mb-3">Our support &amp; grievance desk is available to assist you with profile, safety, and account inquiries.</p>
                             <div className="space-y-1.5">
                                 <div className="flex items-center gap-2">
                                     <Phone size={14} className="text-[#842029]" />
@@ -278,6 +278,17 @@ export default function SettingsPage() {
                                     <a href="mailto:support@merijodi.com" className="hover:underline">
                                         support@merijodi.com
                                     </a>
+                                </div>
+                                <div className="flex items-center gap-2 text-gray-500">
+                                    <span>⚖</span>
+                                    <a href="mailto:grievance@merijodi.com" className="hover:underline">
+                                        grievance@merijodi.com
+                                    </a>
+                                </div>
+                                <div className="pt-2 border-t border-rose-100 flex flex-wrap gap-3 text-[11px] font-semibold text-[#842029]">
+                                    <Link to="/grievance" className="hover:underline">Report / Grievance</Link>
+                                    <Link to="/privacy" className="hover:underline">Privacy Policy</Link>
+                                    <Link to="/terms" className="hover:underline">Terms</Link>
                                 </div>
                             </div>
                         </div>
@@ -328,7 +339,7 @@ export default function SettingsPage() {
                                                         <input
                                                             type="tel"
                                                             maxLength={10}
-                                                            placeholder="9876543210"
+                                                            placeholder=""
                                                             value={phoneNumber}
                                                             onChange={(e) => {
                                                                 setPhoneNumber(e.target.value.replace(/\D/g, ""))

@@ -2329,7 +2329,7 @@ export default function AdminApp() {
                     <label className="form-label">Phone Number</label>
                     <input
                       type="tel"
-                      placeholder="+91 9876543210"
+                      placeholder=""
                       value={settingsPersonalForm.phone}
                       onChange={(e) => setSettingsPersonalForm({ ...settingsPersonalForm, phone: e.target.value })}
                       className="form-input"

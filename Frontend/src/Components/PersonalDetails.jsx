@@ -1,5 +1,5 @@
 import { useState } from "react"
-import { Check, Plus } from "lucide-react"
+import { Link } from "react-router-dom"
 
 const heights = [
   "4'0\"",
@@ -39,6 +39,27 @@ const heights = [
   "6'10\"",
   "6'11\"",
   "7'0\"",
+]
+
+const EDUCATION_OPTIONS = [
+  "High School",
+  "Diploma",
+  "Bachelor's Degree",
+  "Master's Degree",
+  "MBA",
+  "M.Tech",
+  "PhD",
+]
+
+const OCCUPATION_OPTIONS = [
+  "Software Engineer",
+  "Private Sector",
+  "Doctor",
+  "Teacher",
+  "Business",
+  "Government Employee",
+  "Lawyer",
+  "Self Employed",
 ]
 
 const POPULAR_HOBBIES = [
@@ -82,6 +103,24 @@ export default function PersonalDetails({
   const [showAllHobbies, setShowAllHobbies] = useState(false)
   const [customHobbyInput, setCustomHobbyInput] = useState("")
 
+  const [educationOtherMode, setEducationOtherMode] = useState(() =>
+    Boolean(formData.education && !EDUCATION_OPTIONS.includes(formData.education))
+  )
+  const [customEducationInput, setCustomEducationInput] = useState(() =>
+    formData.education && !EDUCATION_OPTIONS.includes(formData.education) && formData.education !== "Other"
+      ? formData.education
+      : ""
+  )
+
+  const [occupationOtherMode, setOccupationOtherMode] = useState(() =>
+    Boolean(formData.occupation && !OCCUPATION_OPTIONS.includes(formData.occupation))
+  )
+  const [customOccupationInput, setCustomOccupationInput] = useState(() =>
+    formData.occupation && !OCCUPATION_OPTIONS.includes(formData.occupation) && formData.occupation !== "Other"
+      ? formData.occupation
+      : ""
+  )
+
   const updateField = (field, value) => {
     setFormData((prev) => ({
       ...prev,
@@ -96,6 +135,25 @@ export default function PersonalDetails({
         [field]: "",
       }))
     }
+  }
+
+  const handleSelectWithOther = ({ field, val, setOtherMode, setCustomDraft }) => {
+    if (val === "Other") {
+      setOtherMode(true)
+      setCustomDraft("")
+      updateField(field, "Other")
+    } else {
+      setOtherMode(false)
+      setCustomDraft("")
+      updateField(field, val)
+    }
+  }
+
+  const handleApplyCustomOption = ({ field, customVal, setOtherMode }) => {
+    const clean = customVal.trim()
+    if (!clean) return
+    updateField(field, clean)
+    setOtherMode(true)
   }
 
   const toggleHobby = (hobby) => {
@@ -124,11 +182,11 @@ export default function PersonalDetails({
     const bioLength = bioText.length
 
     if (!bioText) {
-      newErrors.about = "Please write a brief summary about yourself (min. 50, max. 250 characters)."
+      newErrors.about = "Please write a brief summary about yourself (min. 50 characters)."
     } else if (bioLength < 50) {
       newErrors.about = `Bio is too short. Please write at least 50 characters (currently ${bioLength} characters).`
-    } else if (bioLength > 250) {
-      newErrors.about = `Bio is too long. Please keep it under 250 characters (currently ${bioLength} characters).`
+    } else if (bioLength > 1000) {
+      newErrors.about = `Bio is too long. Please keep it under 1000 characters (currently ${bioLength} characters).`
     }
 
     if (!formData.height) newErrors.height = "Select your height."
@@ -136,14 +194,22 @@ export default function PersonalDetails({
     if (!formData.location?.trim())
       newErrors.location = "Current location / city is required."
 
-    if (!formData.education) newErrors.education = "Select your education."
-    
-    if (!formData.occupation) newErrors.occupation = "Select your occupation."
+    if (!formData.education || formData.education === "Other") {
+      newErrors.education = educationOtherMode
+        ? "Please specify your education below."
+        : "Select your education."
+    }
+
+    if (!formData.occupation || formData.occupation === "Other") {
+      newErrors.occupation = occupationOtherMode
+        ? "Please specify your occupation below."
+        : "Select your occupation."
+    }
 
     if (!formData.income?.trim()) newErrors.income = "Please enter your annual income."
 
     if (!formData.acceptTerms)
-      newErrors.acceptTerms = "You must accept the Terms and Conditions."
+      newErrors.acceptTerms = "You must accept the Terms & Privacy Policy."
 
     setErrors(newErrors)
 
@@ -161,7 +227,7 @@ export default function PersonalDetails({
   }
 
   const aboutChars = (formData.about || "").length
-  const isBioLengthValid = aboutChars >= 50 && aboutChars <= 250
+  const isBioLengthValid = aboutChars >= 50 && aboutChars <= 1000
 
   return (
     <div className="w-full max-w-4xl mx-auto">
@@ -174,28 +240,28 @@ export default function PersonalDetails({
       </div>
 
       <div className="bg-white rounded-3xl shadow-xl border border-pink-100 p-6 sm:p-8">
-        
-        {/* About Yourself (Min 50, Max 250 characters) */}
+
+        {/* About Yourself */}
         <div className="mb-7">
           <div className="flex items-center justify-between mb-1.5">
             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider">
-              About Yourself (Min 50 &amp; Max 250 Characters)
+              About Yourself (Min 50 Characters)
             </label>
             <span className={`text-xs font-semibold ${
               aboutChars === 0 ? "text-gray-400" :
               aboutChars < 50 ? "text-amber-600" :
-              aboutChars > 250 ? "text-red-600" :
+              aboutChars > 1000 ? "text-red-600" :
               "text-emerald-600"
             }`}>
-              {aboutChars}/250 chars {aboutChars < 50 ? `(${50 - aboutChars} more needed)` : ""}
+              {aboutChars}/1000 chars {aboutChars < 50 ? `(${50 - aboutChars} more needed)` : ""}
             </span>
           </div>
           <textarea
             rows={4}
-            maxLength={300}
+            maxLength={1000}
             value={formData.about || ""}
             onChange={(e) => updateField("about", e.target.value)}
-            placeholder="Write a warm introduction about your personality, passions, upbringing, and what you value in life (50 to 250 characters)..."
+            placeholder="e.g. Raised in a loving, respectful, and cherished environment, with elders and our traditions. I enjoy spending time with family and value honesty, independence, and mutual respect, and I believe in building a happy life through love and understanding."
             className={`w-full rounded-xl border-2 p-4 text-sm resize-y focus:outline-none transition-colors ${
               errors.about
                 ? "border-red-400 bg-red-50/20"
@@ -208,14 +274,13 @@ export default function PersonalDetails({
             <p className="text-red-500 text-xs mt-1.5 font-medium">{errors.about}</p>
           ) : (
             <p className="text-gray-400 text-xs mt-1">
-              Minimum 50 characters required. Maximum 250 characters.
+              Minimum 50 characters required.
             </p>
           )}
         </div>
 
         {/* Height & Location */}
         <div className="grid md:grid-cols-2 gap-6 mb-6">
-          {/* Height (Starting from 4'0") */}
           <div>
             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
               Height
@@ -242,7 +307,6 @@ export default function PersonalDetails({
             )}
           </div>
 
-          {/* Location */}
           <div>
             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
               Current Location / City
@@ -263,31 +327,71 @@ export default function PersonalDetails({
         </div>
 
         {/* Education & Occupation */}
-        <div className="grid md:grid-cols-2 gap-6 mb-6">
+        <div className="grid md:grid-cols-2 gap-6 mb-6 items-start">
           {/* Education */}
           <div>
             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
               Highest Education
             </label>
             <select
-              value={formData.education || ""}
-              onChange={(e) => updateField("education", e.target.value)}
+              value={educationOtherMode ? "Other" : formData.education || ""}
+              onChange={(e) =>
+                handleSelectWithOther({
+                  field: "education",
+                  val: e.target.value,
+                  setOtherMode: setEducationOtherMode,
+                  setCustomDraft: setCustomEducationInput,
+                })
+              }
               className={`w-full h-13 rounded-xl border-2 px-4 focus:outline-none transition-colors text-sm ${
                 errors.education ? "border-red-400 bg-red-50/20" : "border-[#DFDFDF] hover:border-[#AE2539] focus:border-[#AE2539]"
               }`}
             >
               <option value="">Select Education</option>
-              {formData.education && !["High School", "Diploma", "Bachelor's Degree", "Master's Degree", "MBA", "M.Tech", "PhD"].includes(formData.education) && (
-                <option value={formData.education}>{formData.education}</option>
-              )}
-              <option value="High School">High School</option>
-              <option value="Diploma">Diploma</option>
-              <option value="Bachelor's Degree">Bachelor's Degree</option>
-              <option value="Master's Degree">Master's Degree</option>
-              <option value="MBA">MBA</option>
-              <option value="M.Tech">M.Tech</option>
-              <option value="PhD">PhD</option>
+              {EDUCATION_OPTIONS.map((edu) => (
+                <option key={edu} value={edu}>{edu}</option>
+              ))}
+              <option value="Other">Other</option>
             </select>
+            {educationOtherMode && (
+              <div className="mt-2.5 flex gap-2">
+                <input
+                  type="text"
+                  value={customEducationInput}
+                  placeholder="Add other education..."
+                  onChange={(e) => {
+                    const nextVal = e.target.value
+                    setCustomEducationInput(nextVal)
+                    updateField("education", nextVal.trim() ? nextVal.trim() : "Other")
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      handleApplyCustomOption({
+                        field: "education",
+                        customVal: customEducationInput,
+                        setOtherMode: setEducationOtherMode,
+                      })
+                    }
+                  }}
+                  className="flex-1 px-3.5 py-2 text-xs bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:border-[#ED5463]"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleApplyCustomOption({
+                      field: "education",
+                      customVal: customEducationInput,
+                      setOtherMode: setEducationOtherMode,
+                    })
+                  }
+                  disabled={!customEducationInput.trim()}
+                  className="px-4 py-2 rounded-full bg-gray-800 text-white text-xs font-semibold hover:bg-black disabled:opacity-40 cursor-pointer"
+                >
+                  Add
+                </button>
+              </div>
+            )}
             {errors.education && (
               <p className="text-red-500 text-xs mt-1.5 font-medium">{errors.education}</p>
             )}
@@ -299,35 +403,72 @@ export default function PersonalDetails({
               Occupation / Profession
             </label>
             <select
-              value={formData.occupation || ""}
-              onChange={(e) => updateField("occupation", e.target.value)}
+              value={occupationOtherMode ? "Other" : formData.occupation || ""}
+              onChange={(e) =>
+                handleSelectWithOther({
+                  field: "occupation",
+                  val: e.target.value,
+                  setOtherMode: setOccupationOtherMode,
+                  setCustomDraft: setCustomOccupationInput,
+                })
+              }
               className={`w-full h-13 rounded-xl border-2 px-4 focus:outline-none transition-colors text-sm ${
                 errors.occupation ? "border-red-400 bg-red-50/20" : "border-[#DFDFDF] hover:border-[#AE2539] focus:border-[#AE2539]"
               }`}
             >
               <option value="">Select Occupation</option>
-              {formData.occupation && !["Software Engineer", "Doctor", "Teacher", "Business", "Government Employee", "Lawyer", "Private Sector", "Self Employed", "Other"].includes(formData.occupation) && (
-                <option value={formData.occupation}>{formData.occupation}</option>
-              )}
-              <option value="Software Engineer">Software Engineer</option>
-              <option value="Private Sector">Private Sector</option>
-              <option value="Doctor">Doctor</option>
-              <option value="Teacher">Teacher</option>
-              <option value="Business">Business</option>
-              <option value="Government Employee">Government Employee</option>
-              <option value="Lawyer">Lawyer</option>
-              <option value="Self Employed">Self Employed</option>
+              {OCCUPATION_OPTIONS.map((occ) => (
+                <option key={occ} value={occ}>{occ}</option>
+              ))}
               <option value="Other">Other</option>
             </select>
+            {occupationOtherMode && (
+              <div className="mt-2.5 flex gap-2">
+                <input
+                  type="text"
+                  value={customOccupationInput}
+                  placeholder="Add other occupation..."
+                  onChange={(e) => {
+                    const nextVal = e.target.value
+                    setCustomOccupationInput(nextVal)
+                    updateField("occupation", nextVal.trim() ? nextVal.trim() : "Other")
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault()
+                      handleApplyCustomOption({
+                        field: "occupation",
+                        customVal: customOccupationInput,
+                        setOtherMode: setOccupationOtherMode,
+                      })
+                    }
+                  }}
+                  className="flex-1 px-3.5 py-2 text-xs bg-gray-50 border border-gray-200 rounded-full focus:outline-none focus:border-[#ED5463]"
+                />
+                <button
+                  type="button"
+                  onClick={() =>
+                    handleApplyCustomOption({
+                      field: "occupation",
+                      customVal: customOccupationInput,
+                      setOtherMode: setOccupationOtherMode,
+                    })
+                  }
+                  disabled={!customOccupationInput.trim()}
+                  className="px-4 py-2 rounded-full bg-gray-800 text-white text-xs font-semibold hover:bg-black disabled:opacity-40 cursor-pointer"
+                >
+                  Add
+                </button>
+              </div>
+            )}
             {errors.occupation && (
               <p className="text-red-500 text-xs mt-1.5 font-medium">{errors.occupation}</p>
             )}
           </div>
         </div>
 
-        {/* Company Name & Direct Annual Income */}
-        <div className="grid md:grid-cols-2 gap-6 mb-7">
-          {/* Company Name */}
+        {/* Company Name & Annual Income */}
+        <div className="grid md:grid-cols-2 gap-6 mb-7 items-end">
           <div>
             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
               Company / Organization (Optional)
@@ -344,10 +485,9 @@ export default function PersonalDetails({
             />
           </div>
 
-          {/* Direct Annual Income (Direct Input instead of rigid dropdown) */}
           <div>
             <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1.5">
-              Annual Income (Direct Input)
+              Annual Income
             </label>
             <input
               type="text"
@@ -364,7 +504,7 @@ export default function PersonalDetails({
           </div>
         </div>
 
-        {/* Profile Hobbies & Interests Selection (Figma Screenshot 2 style) */}
+        {/* Profile Hobbies & Interests Selection */}
         <div className="mb-8 pt-5 border-t border-gray-100">
           <label className="block text-xs font-bold text-gray-700 uppercase tracking-wider mb-1">
             Your Hobbies &amp; Interests
@@ -429,7 +569,7 @@ export default function PersonalDetails({
           </div>
         </div>
 
-        {/* Terms and Conditions (Consolidated) */}
+        {/* Terms and Conditions */}
         <div className="mt-6 border-t pt-5 border-gray-100">
           <label className="flex items-start gap-3 cursor-pointer">
             <input
@@ -441,16 +581,16 @@ export default function PersonalDetails({
             <div className="flex flex-col">
               <span className="text-gray-700 text-xs sm:text-sm">
                 I agree to the{" "}
-                <a href="#" className="text-[#AE2539] font-semibold hover:underline">
-                  Terms &amp; Conditions
-                </a>{" "}
+                <Link to="/terms" target="_blank" className="text-[#AE2539] font-semibold hover:underline">
+                  Terms of Use
+                </Link>{" "}
                 and{" "}
-                <a href="#" className="text-[#AE2539] font-semibold hover:underline">
+                <Link to="/privacy" target="_blank" className="text-[#AE2539] font-semibold hover:underline">
                   Privacy Policy
-                </a>
+                </Link>
               </span>
               <span className="text-gray-500 text-xs mt-0.5">
-                Use of this platform is subject to the MeriJodi Terms of Service.
+                Use of this platform is subject to the MeriJodi Terms of Use.
               </span>
             </div>
           </label>

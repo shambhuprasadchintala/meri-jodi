@@ -1,8 +1,8 @@
 export const motherTongues = [
+  "Telugu",
   "Hindi",
   "Marathi",
   "Gujarati",
-  "Telugu",
   "Tamil",
   "Kannada",
   "Malayalam",
@@ -108,6 +108,7 @@ export const castesByLanguage = {
     "Soni",
   ],
   Telugu: [
+    "Padmashali",
     "Reddy",
     "Kamma",
     "Kapu",
@@ -121,7 +122,6 @@ export const castesByLanguage = {
     "Balija",
     "Mala",
     "Madiga",
-    "Padmashali",
     "Goud",
     "Mudiraj",
     "Munnuru Kapu",
@@ -300,15 +300,23 @@ export const castesByLanguage = {
   ],
 };
 
-// All unique castes combined for fallback or open search
-export const allCommonCastes = Array.from(
+// All unique castes combined for fallback or open search (Padmashali prioritized first, "Other" added explicitly in UI)
+const uniqueCastes = Array.from(
   new Set(Object.values(castesByLanguage).flat())
-).sort();
+)
+  .filter((c) => c !== "Other")
+  .sort();
+
+export const allCommonCastes = [
+  "Padmashali",
+  ...uniqueCastes.filter((c) => c !== "Padmashali"),
+];
 
 export const getCastesForLanguage = (language, includeNoPreference = true) => {
-  const languageCastes = language && castesByLanguage[language]
+  const rawList = language && castesByLanguage[language]
     ? castesByLanguage[language]
     : allCommonCastes;
+  const languageCastes = rawList.filter((c) => c !== "Other");
 
   if (includeNoPreference) {
     return ["No Preference", ...languageCastes];

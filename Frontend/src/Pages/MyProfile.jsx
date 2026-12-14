@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useLocation, useNavigate } from "react-router-dom"
 import { useAuth } from "../context/AuthContext"
 import Navbar from "../Components/Navbar"
 import Footer from "../Components/Footer"
@@ -30,7 +30,7 @@ import {
     Eye,
     EyeOff,
 } from "lucide-react"
-import { formatMaskedSurname } from "../utils/formatters"
+import { formatMaskedSurname, formatHeight } from "../utils/formatters"
 
 const calculateAge = (dateOfBirth) => {
     if (!dateOfBirth) return null
@@ -44,14 +44,6 @@ const formatDate = (dateOfBirth) => {
     const dob = new Date(dateOfBirth)
     if (Number.isNaN(dob.getTime())) return null
     return dob.toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" })
-}
-
-const formatHeight = (heightCm) => {
-    if (!heightCm) return null
-    const totalInches = heightCm / 2.54
-    const feet = Math.floor(totalInches / 12)
-    const inches = Math.round(totalInches % 12)
-    return `${feet}ft ${inches}in (${heightCm}cm)`
 }
 
 const formatSiblings = (numBrothers, numSisters) => {
@@ -146,6 +138,7 @@ const PreferenceField = ({ label, value, onEdit }) => (
 
 function MyProfile() {
     const navigate = useNavigate()
+    const location = useLocation()
     const { user, updateUser } = useAuth()
     const [profile, setProfile] = useState(null)
     const [preferences, setPreferences] = useState(null)
@@ -154,6 +147,16 @@ function MyProfile() {
     const [editingSection, setEditingSection] = useState(null)
     const [isPrefModalOpen, setIsPrefModalOpen] = useState(false)
     const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false)
+
+    useEffect(() => {
+        if (location.state?.openEdit) {
+            setEditingSection(location.state.editSection || "personal")
+            navigate(location.pathname, { replace: true, state: {} })
+        } else if (location.state?.openPreferences) {
+            setIsPrefModalOpen(true)
+            navigate(location.pathname, { replace: true, state: {} })
+        }
+    }, [location.state, location.pathname, navigate])
 
     const fetchProfileAndData = async () => {
         setStatus("loading")
@@ -496,7 +499,7 @@ function MyProfile() {
                             <DetailRow label="Place of Birth" value={profile.placeOfBirth} onAdd={() => setEditingSection("personal")} />
                             <DetailRow label="Time of Birth" value={profile.timeOfBirth || profile.birthTime || profile.birthTiming} onAdd={() => setEditingSection("personal")} />
                             <DetailRow label="Gender" value={profile.gender ? profile.gender.charAt(0).toUpperCase() + profile.gender.slice(1) : null} onAdd={() => setEditingSection("personal")} />
-                            <DetailRow label="Marital Status" value={profile.maritalStatus?.replace("_", " ")} onAdd={() => setEditingSection("personal")} />
+                            <DetailRow label="Marital Status" value={profile.maritalStatus?.replace(/_/g, " ")} onAdd={() => setEditingSection("personal")} />
                             <DetailRow label="Manglik Status" value={profile.manglik} onAdd={() => setEditingSection("personal")} />
                             <DetailRow label="Complexion" value={profile.complexion} onAdd={() => setEditingSection("personal")} />
                             <DetailRow label="Willing to Relocate" value={profile.location?.willingToRelocate ? "Yes" : "No"} onAdd={() => setEditingSection("personal")} />
@@ -617,8 +620,22 @@ function MyProfile() {
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         <PreferenceField
+                            label="Age Range"
+                            value={preferences?.ageMin ? `${preferences.ageMin} - ${preferences.ageMax || preferences.ageMin} Years` : null}
+                            onEdit={() => setIsPrefModalOpen(true)}
+                        />
+                        <PreferenceField
                             label="Height Range"
-                            value={preferences?.heightMinCm ? `${preferences.heightMinCm}cm - ${preferences.heightMaxCm || 200}cm` : null}
+                            value={
+                                preferences?.heightMinCm
+                                    ? `${(preferences.heightMinCm / 30.48).toFixed(1)} ft - ${((preferences.heightMaxCm || 190) / 30.48).toFixed(1)} ft`
+                                    : null
+                            }
+                            onEdit={() => setIsPrefModalOpen(true)}
+                        />
+                        <PreferenceField
+                            label="Mother Tongue"
+                            value={preferences?.motherTongue || null}
                             onEdit={() => setIsPrefModalOpen(true)}
                         />
                         <PreferenceField

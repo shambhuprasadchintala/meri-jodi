@@ -15,11 +15,13 @@ import Navbar from "../Components/Navbar"
 import Footer from "../Components/Footer"
 import defaultAvatar from "../assets/default-avatar.svg"
 import { getReceivedInterests, acceptInterest, declineInterest } from "../api/interestApi"
+import { getMyMatches } from "../api/matchingApi"
 import { formatMaskedSurname, calculateAge } from "../utils/formatters"
 
 export default function InterestsReceivedDashboard() {
     const navigate = useNavigate()
     const [receivedInterests, setReceivedInterests] = useState([])
+    const [suggestedMatches, setSuggestedMatches] = useState([])
     const [loading, setLoading] = useState(true)
     const [sortBy, setSortBy] = useState("recent")
     const [dismissedIds, setDismissedIds] = useState(new Set())
@@ -34,14 +36,19 @@ export default function InterestsReceivedDashboard() {
     const fetchData = async () => {
         setLoading(true)
         try {
-            const data = await getReceivedInterests()
-            const valid = (Array.isArray(data) ? data : []).filter(
+            const [interestData, matchData] = await Promise.all([
+                getReceivedInterests(),
+                getMyMatches({ limit: 4 }).catch(() => ({ matches: [] })),
+            ])
+            const valid = (Array.isArray(interestData) ? interestData : []).filter(
                 (item) => item && item.senderProfileId && (item.senderProfileId.name || item.senderProfileId.userId)
             )
             setReceivedInterests(valid)
+            setSuggestedMatches(Array.isArray(matchData?.matches) ? matchData.matches.slice(0, 4) : [])
         } catch (err) {
             console.error("Failed to fetch received interests:", err)
             setReceivedInterests([])
+            setSuggestedMatches([])
         } finally {
             setLoading(false)
         }
@@ -208,7 +215,7 @@ export default function InterestsReceivedDashboard() {
                                     : "I was really impressed by your thoughts on balancing modern career goals with traditional values. I'd love to connect and learn more about your journey."
                                 const isAccepted = item.status === "accepted"
                                 const isPending = item.status === "pending"
-                                const matchScore = 84
+                                const matchScore = item.compatibilityScore ?? profile.compatibilityScore
 
                                 return (
                                     <div
@@ -227,10 +234,12 @@ export default function InterestsReceivedDashboard() {
                                                 }}
                                             />
                                             {/* Match Badge Pill */}
-                                            <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-[#ED5463] text-white px-2.5 py-1 rounded-full font-bold text-[10px] shadow-sm">
-                                                <Star size={10} fill="#fff" color="#fff" />
-                                                <span>{matchScore}% Match</span>
-                                            </div>
+                                            {typeof matchScore === "number" && (
+                                                <div className="absolute bottom-2.5 left-2.5 flex items-center gap-1 bg-[#ED5463] text-white px-2.5 py-1 rounded-full font-bold text-[10px] shadow-sm">
+                                                    <Star size={10} fill="#fff" color="#fff" />
+                                                    <span>{matchScore}% Match</span>
+                                                </div>
+                                            )}
                                         </div>
 
                                         {/* Content */}
@@ -325,11 +334,11 @@ export default function InterestsReceivedDashboard() {
                             <div className="space-y-3 text-xs sm:text-sm">
                                 <div className="flex items-center justify-between text-gray-600">
                                     <span>Pending Responses</span>
-                                    <span className="font-bold text-gray-900">{pendingCount || 24}</span>
+                                    <span className="font-bold text-gray-900">{pendingCount}</span>
                                 </div>
                                 <div className="flex items-center justify-between text-gray-600">
-                                    <span>Weekly Received</span>
-                                    <span className="font-bold text-gray-900">{weeklyCount || 24}</span>
+                                    <span>Total Received</span>
+                                    <span className="font-bold text-gray-900">{weeklyCount}</span>
                                 </div>
                                 <div className="flex items-center justify-between text-gray-600">
                                     <span>Premium Visibility</span>
@@ -360,32 +369,34 @@ export default function InterestsReceivedDashboard() {
                             </button>
                         </div>
 
-                        {/* 3. Also Interested Avatars */}
-                        <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-xs">
-                            <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
-                                ALSO INTERESTED
-                            </span>
-                            <div className="flex items-center justify-around mt-4">
-                                {[
-                                    { name: "Kavya", img: defaultAvatar },
-                                    { name: "Ishani", img: defaultAvatar },
-                                    { name: "Saanvi", img: defaultAvatar },
-                                    { name: "Zoya", img: defaultAvatar },
-                                ].map((person, idx) => (
-                                    <div key={idx} className="flex flex-col items-center gap-1.5">
-                                        <img
-                                            src={person.img}
-                                            alt={person.name}
-                                            className="w-11 h-11 rounded-full object-cover border-2 border-rose-200 shadow-2xs hover:scale-105 transition-transform cursor-pointer"
-                                            onClick={() => navigate("/browse-matches")}
-                                        />
-                                        <span className="text-[11px] font-medium text-gray-600">
-                                            {person.name}
-                                        </span>
-                                    </div>
-                                ))}
+                        {/* 3. Dynamic Recommended Matches */}
+                        {suggestedMatches.length > 0 && (
+                            <div className="bg-white rounded-3xl p-6 border border-gray-100 shadow-xs">
+                                <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400">
+                                    COMPATIBLE SUGGESTIONS
+                                </span>
+                                <div className="flex items-center justify-around mt-4">
+                                    {suggestedMatches.map((m) => {
+                                        const mId = m._id || m.id
+                                        const mName = formatMaskedSurname(m.name || m.userId?.name || "Member").split(" ")[0]
+                                        const mImg = m.isPhotoHidden ? defaultAvatar : (m.photos?.find((p) => p.isPrimary)?.url || m.photos?.[0]?.url || defaultAvatar)
+                                        return (
+                                            <div key={mId} className="flex flex-col items-center gap-1.5">
+                                                <img
+                                                    src={mImg}
+                                                    alt={mName}
+                                                    className="w-11 h-11 rounded-full object-cover border-2 border-rose-200 shadow-2xs hover:scale-105 transition-transform cursor-pointer"
+                                                    onClick={() => navigate(`/match-details/${mId}`)}
+                                                />
+                                                <span className="text-[11px] font-medium text-gray-600 truncate max-w-[60px]">
+                                                    {mName}
+                                                </span>
+                                            </div>
+                                        )
+                                    })}
+                                </div>
                             </div>
-                        </div>
+                        )}
                     </div>
                 </div>
             </main>

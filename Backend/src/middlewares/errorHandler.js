@@ -38,11 +38,13 @@ const errorHandler = (err, req, res, next) => {
         return apiResponse.error(err.message, 400)
     }
 
-    // Default error — sanitize in production
+    // Default error — keep operational 4xx / explicitly exposed errors readable while sanitizing 5xx crashes in production
     const statusCode = err.statusCode || 500
-    const message = process.env.NODE_ENV === "production"
-        ? "Internal Server Error"
-        : (err.message || "Internal Server Error")
+    const isExposed = statusCode < 500 || err.expose === true
+    const message =
+        process.env.NODE_ENV === "production" && !isExposed
+            ? "Internal Server Error"
+            : (err.message || "Internal Server Error")
     apiResponse.error(message, statusCode)
 }
 

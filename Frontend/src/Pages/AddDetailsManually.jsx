@@ -131,7 +131,7 @@ const AddDetailsManually = () => {
     try {
       const savedStep = localStorage.getItem(STORAGE_KEY_STEP)
       const num = Number(savedStep)
-      return num >= 1 && num <= 3 ? num : 1
+      return num >= 1 && num <= 2 ? num : 1
     } catch {
       return 1
     }
@@ -282,7 +282,7 @@ const AddDetailsManually = () => {
         extractedData.caste ||
         extractedData.personal_details?.caste ||
         savedData.caste ||
-        "No Preference",
+        "",
       gotham:
         extractedData.gotham ||
         extractedData.personal_details?.gotra ||
@@ -391,7 +391,7 @@ const AddDetailsManually = () => {
         income: ext.income || ext.personal_details?.annual_income || prev.income || "",
         city: ext.city || ext.location || ext.contact_details?.city || prev.city || user?.location || "",
         religion: ext.religion || ext.personal_details?.religion || prev.religion || "",
-        caste: ext.caste || ext.personal_details?.caste || prev.caste || "No Preference",
+        caste: ext.caste || ext.personal_details?.caste || prev.caste || "",
         hobbies: Array.isArray(ext.hobbies) && ext.hobbies.length > 0 ? ext.hobbies : (Array.isArray(ext.personal_details?.hobbies) ? ext.personal_details.hobbies : prev.hobbies),
         acceptTerms: true,
       }))
@@ -436,7 +436,7 @@ const AddDetailsManually = () => {
             company: prev.company || existing.career?.companyName || "",
             income: prev.income || existing.career?.annualIncome || "",
             religion: prev.religion || existing.religion || "",
-            caste: prev.caste || existing.caste || "No Preference",
+            caste: prev.caste || existing.caste || "",
             gotham: prev.gotham || existing.gotham || "",
             rashi: prev.rashi || existing.rashi || "",
             nakshtra: prev.nakshtra || existing.nakshtra || "",
@@ -518,15 +518,10 @@ const AddDetailsManually = () => {
         formData.religion ||
         formData.caste ||
         formData.partnereducation ||
-        formData.city
+        formData.partneroccupation ||
+        formData.partnerincome
       ) {
         try {
-          const locs = Array.isArray(formData.locations) && formData.locations.length > 0
-            ? formData.locations
-            : formData.city
-            ? formData.city.split(",").map((c) => c.trim()).filter(Boolean)
-            : undefined
-
           await updatePartnerPreferences({
             ageMin: formData.minAge ? Number(formData.minAge) : undefined,
             ageMax: formData.maxAge ? Number(formData.maxAge) : undefined,
@@ -535,8 +530,6 @@ const AddDetailsManually = () => {
             education: formData.partnereducation || undefined,
             occupation: formData.partneroccupation || undefined,
             annualIncome: formData.partnerincome || undefined,
-            locations: locs,
-            location: locs?.length ? locs.join(", ") : formData.city || undefined,
             hobbiesAndInterests:
               Array.isArray(formData.hobbies) && formData.hobbies.length > 0
                 ? formData.hobbies
