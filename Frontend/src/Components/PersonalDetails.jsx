@@ -257,11 +257,11 @@ export default function PersonalDetails({
             </span>
           </div>
           <textarea
-            rows={4}
+            rows={5}
             maxLength={1000}
             value={formData.about || ""}
             onChange={(e) => updateField("about", e.target.value)}
-            placeholder="e.g. Raised in a loving, respectful, and cherished environment, with elders and our traditions. I enjoy spending time with family and value honesty, independence, and mutual respect, and I believe in building a happy life through love and understanding."
+            placeholder="Write a warm introduction about your personality, passions, upbringing, and what you value in life (50 to 250 characters). e.g. I am a motivated, hardworking, and positive person who enjoys learning new things, meeting people, and taking on new challenges. I believe in honesty, growth, and making the most of every opportunity."
             className={`w-full rounded-xl border-2 p-4 text-sm resize-y focus:outline-none transition-colors ${
               errors.about
                 ? "border-red-400 bg-red-50/20"

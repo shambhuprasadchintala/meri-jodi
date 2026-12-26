@@ -688,7 +688,7 @@ const EditProfileModal = ({ isOpen, section: initialSection = "personal", profil
                 name="aboutMe"
                 rows={7}
                 maxLength={1000}
-                placeholder="e.g. Raised in a loving, respectful, and cherished environment, with elders and our traditions. I enjoy spending time with family and value honesty, independence, and mutual respect, and I believe in building a happy life through love and understanding."
+                placeholder="Write a warm introduction about your personality, passions, upbringing, and what you value in life (50 to 250 characters). e.g. I am a motivated, hardworking, and positive person who enjoys learning new things, meeting people, and taking on new challenges. I believe in honesty, growth, and making the most of every opportunity."
                 value={formData.aboutMe || ""}
                 onChange={handleChange}
                 className="w-full border border-gray-200 rounded-2xl p-4 text-xs sm:text-sm leading-relaxed focus:outline-none focus:border-[#842029]"
