@@ -58,7 +58,7 @@ const MatchCard = ({ image, name, age, match, role, location, tags = [], isPhoto
               <span className="text-xs font-bold text-[#842029]">Photo Hidden</span>
             </div>
           ) : (
-            <img src={image} alt={displayName} className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
+            <img src={image} alt={displayName} className="absolute inset-0 w-full h-full object-cover object-top" loading="lazy" />
           )}
           {typeof match === "number" && (
             <span className="absolute top-3 right-3 flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-xs font-semibold shadow-sm" style={{ color: "#2b2b2b" }}>

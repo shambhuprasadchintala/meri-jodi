@@ -55,7 +55,7 @@ class PhotoService {
                 const uniqueSuffix = `${Date.now()}-${Math.round(Math.random() * 1e9)}`
                 const uploaded = await uploadStreamFromBuffer(file.buffer, {
                     folder: "merijodi/profile-photos",
-                    transformation: [{ width: 800, height: 800, crop: "limit", quality: "auto" }],
+                    transformation: [{ width: 1600, height: 1600, crop: "limit", quality: "auto:best" }],
                     public_id: `profile-${uniqueSuffix}`,
                 })
                 uploadedUrl = uploaded.url

@@ -26,6 +26,8 @@ import {
     Flame,
     Target,
     ArrowRight,
+    ChevronLeft,
+    ChevronRight,
     Camera,
     Eye,
     EyeOff,
@@ -147,6 +149,7 @@ function MyProfile() {
     const [editingSection, setEditingSection] = useState(null)
     const [isPrefModalOpen, setIsPrefModalOpen] = useState(false)
     const [isPhotoModalOpen, setIsPhotoModalOpen] = useState(false)
+    const [selectedPhotoIndex, setSelectedPhotoIndex] = useState(null)
 
     useEffect(() => {
         if (location.state?.openEdit) {
@@ -216,6 +219,7 @@ function MyProfile() {
 
     const handlePhotosUpdated = (updatedProfile) => {
         setProfile(updatedProfile)
+        setSelectedPhotoIndex(null)
     }
 
     const isPlaceholder = (n) => !n || ["Google Member", "MeriJodi Member", "New Member"].includes(n)
@@ -236,6 +240,21 @@ function MyProfile() {
         fallbackPhoto
 
     const photosList = profile?.photos?.length ? profile.photos : []
+    const primaryPhotoIndex = Math.max(photosList.findIndex((photo) => photo.isPrimary), 0)
+    const activePhotoIndex = selectedPhotoIndex ?? primaryPhotoIndex
+    const activePhoto = photosList[activePhotoIndex]?.url || primaryPhoto
+
+    const showPreviousPhoto = () => {
+        if (photosList.length > 1) {
+            setSelectedPhotoIndex((activePhotoIndex - 1 + photosList.length) % photosList.length)
+        }
+    }
+
+    const showNextPhoto = () => {
+        if (photosList.length > 1) {
+            setSelectedPhotoIndex((activePhotoIndex + 1) % photosList.length)
+        }
+    }
 
     if (status === "loading") {
         return (
@@ -310,14 +329,34 @@ function MyProfile() {
                     <div className="flex flex-col gap-3 w-full lg:w-96 shrink-0">
                         <div className="relative aspect-4/5 w-full rounded-2xl overflow-hidden shadow-sm bg-gray-100">
                             <img
-                                src={primaryPhoto}
+                                src={activePhoto}
                                 alt={fullName}
-                                className="w-full h-full object-cover"
+                                className="w-full h-full object-cover object-top"
                                 onError={(e) => {
                                     e.currentTarget.onerror = null
                                     e.currentTarget.src = fallbackPhoto
                                 }}
                             />
+                            {photosList.length > 1 && (
+                                <>
+                                    <button
+                                        type="button"
+                                        onClick={showPreviousPhoto}
+                                        aria-label="Show previous photo"
+                                        className="absolute left-3 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-2 text-white shadow-md transition-colors hover:bg-black/75"
+                                    >
+                                        <ChevronLeft size={20} />
+                                    </button>
+                                    <button
+                                        type="button"
+                                        onClick={showNextPhoto}
+                                        aria-label="Show next photo"
+                                        className="absolute right-3 top-1/2 -translate-y-1/2 rounded-full bg-black/55 p-2 text-white shadow-md transition-colors hover:bg-black/75"
+                                    >
+                                        <ChevronRight size={20} />
+                                    </button>
+                                </>
+                            )}
                             <button
                                 onClick={() => setIsPhotoModalOpen(true)}
                                 className="absolute bottom-3 right-3 px-3.5 py-1.5 rounded-full bg-black/60 backdrop-blur-xs text-white text-xs font-semibold hover:bg-black/80 transition-colors flex items-center gap-1.5 shadow"
@@ -333,15 +372,18 @@ function MyProfile() {
 
                         {/* Thumbnails */}
                         {photosList.length > 1 && (
-                            <div className="flex gap-2 overflow-x-auto pb-1">
+                            <div className="flex gap-0 overflow-x-auto">
                                 {photosList.map((p, idx) => (
-                                    <img
+                                    <button
                                         key={idx}
-                                        src={p.url}
-                                        alt=""
-                                        onClick={() => setIsPhotoModalOpen(true)}
-                                        className="h-16 w-16 rounded-xl object-cover border cursor-pointer hover:opacity-80 transition-opacity"
-                                    />
+                                        type="button"
+                                        onClick={() => setSelectedPhotoIndex(idx)}
+                                        aria-label={`Show profile photo ${idx + 1}`}
+                                        aria-pressed={activePhotoIndex === idx}
+                                        className={`h-16 w-16 shrink-0 overflow-hidden border-r border-white transition-opacity hover:opacity-80 ${activePhotoIndex === idx ? "ring-2 ring-inset ring-[#842029]" : ""}`}
+                                    >
+                                        <img src={p.url} alt="" className="h-full w-full object-cover" />
+                                    </button>
                                 ))}
                             </div>
                         )}
