@@ -244,6 +244,7 @@ const HomePage = () => {
         </header>
 
         {/* Profile Completion Bar */}
+        {profileCompletion < 100 && (
         <div className="mt-6 rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-5 border border-[#f2858e] shadow-xs" style={{ backgroundColor: COLORS.bannerBg }}>
           <div>
             <p className="font-semibold text-lg sm:text-xl" style={{ color: COLORS.maroon }}>Profile Completion</p>
@@ -325,6 +326,7 @@ const HomePage = () => {
             )}
           </div>
         </div>
+        )}
 
         {/* Matches For You */}
         <section className="mt-10">
