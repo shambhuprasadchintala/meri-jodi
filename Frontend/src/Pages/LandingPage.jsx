@@ -7,6 +7,7 @@ import Banner from "../Components/Banner";
 import WhyChooseUs from "../Components/Whychooseus";
 import AboutUs from "../Components/AboutUs";
 import SuccessStories from "../Components/SuccessStories";
+import PricingPlans from "../Components/PricingPlans";
 import FQA from "../Components/FQA";
 import Footer from "../Components/Footer";
 
@@ -38,6 +39,7 @@ const LandingPage = () => {
         <WhyChooseUs />
         <AboutUs />
         <SuccessStories />
+        <PricingPlans />
         <FQA />
         <Footer />
       </div>
