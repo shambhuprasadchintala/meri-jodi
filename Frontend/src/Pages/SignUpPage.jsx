@@ -5,7 +5,7 @@ import { registerUser, googleAuth } from "../api/authApi"
 import { useAuth } from "../context/AuthContext"
 import GooglePhoneModal from "../Components/GooglePhoneModal"
 import logo from "../assets/logo2.png"
-import weddingBanner from "../assets/login-image.png"
+import weddingBanner from "../assets/Traditional_Indian_Wedding.png"
 
 import { useGoogleLogin } from "@react-oauth/google"
 
@@ -151,7 +151,7 @@ const SignUpPage = () => {
                 <img
                     src={weddingBanner}
                     alt="MeriJodi Couple Banner"
-                    className="absolute inset-0 w-full h-full object-cover"
+                    className="absolute inset-0 w-full h-full object-cover object-top"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/60" />
                 <div className="relative z-10 mt-auto mb-auto max-w-md text-white">
